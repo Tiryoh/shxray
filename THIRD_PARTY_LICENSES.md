@@ -9,8 +9,9 @@ deno compile --allow-read --allow-env --output dist/shxray src/main.ts
 `deno.lock` pins `npm:sh-syntax@0.8.7`. That package has no further npm
 dependencies. The sections below are the license texts copied from the
 upstream `LICENSE` files at the locked revisions. `jsr:@std/assert@1.0.19`
-and its dependency `jsr:@std/internal@1.0.14` are imported only from `tests/`.
-`src/main.ts` does not import them, so they are not in the compiled binary.
+and its dependency `jsr:@std/internal@1.0.14` (both MIT, Deno authors) are
+imported only from `tests/`. `src/main.ts` does not import them, so they are
+not in the compiled binary.
 
 ## sh-syntax 0.8.7 (MIT)
 
@@ -137,11 +138,22 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Deno runtime (MIT)
+## Deno runtime (MIT and embedded third-party libraries)
 
-`deno compile` links the Deno runtime into the executable. That runtime is
-the compiler, not a row in `deno.json` or `deno.lock`. The text below is the
-license of Deno 2.9.8, the version named in the README and used in CI.
+`deno compile` links the Deno runtime (`denort`) into the executable. That
+runtime is the compiler, not a row in `deno.json` or `deno.lock`. The text
+below is the top-level license of Deno 2.9.8, the version named in the README
+and used in CI. (Local builds should use Deno 2.9.8 to keep the embedded
+runtime consistent with this notice.)
+
+> [!IMPORTANT]
+> In addition to Deno's own MIT-licensed code below, `denort` statically links
+> third-party C/C++ and Rust components — notably **V8** (BSD-3-Clause),
+> **ICU**, **AWS-LC** / **ring** / **rustls**, **SQLite**, **libffi**,
+> **SWC**, **Tokio**, **Hyper**, **llhttp**, **zstd**, and the Rust standard
+> library. Before distributing compiled binaries externally, include the
+> applicable notices and license texts for those runtime components (such as
+> V8's BSD-3-Clause license) alongside this file.
 
 - Upstream: <https://github.com/denoland/deno/blob/v2.9.8/LICENSE.md>
 - Copyright: `Copyright 2018-2026 the Deno authors`

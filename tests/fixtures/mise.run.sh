@@ -1,7 +1,7 @@
 #!/bin/sh
 # Excerpt of https://mise.run for local shxray tests.
-# Fetched: 2026-11-25
-# Upstream: https://github.com/jdx/mise (MIT License).
+# Fetched: 2026-11-25. Upstream: https://github.com/jdx/mise
+# License: MIT (Copyright (c) 2025 Jeff Dickey). See tests/fixtures/THIRD_PARTY_LICENSES.md.
 # Trimmed to the OS/arch comparisons, the stderr redirect, and the download
 # calls. Tests, tasks, and CI must read this file and must not download it.
 
