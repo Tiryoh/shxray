@@ -1,7 +1,8 @@
 #!/bin/sh
 # Local fixture for shxray tests (source: https://get.docker.com).
 # Fetched: 2026-11-26. Upstream: https://github.com/docker/docker-install
-# License: Apache-2.0. See tests/fixtures/THIRD_PARTY_LICENSES.md.
+# Modified: prepended this fixture metadata header comment (lines 2-6); script body is unmodified.
+# License: Apache-2.0 (Copyright 2013-2017 Docker, Inc.). See tests/fixtures/THIRD_PARTY_LICENSES.md for LICENSE and NOTICE.
 # Tests, tasks, and CI must read this file and must not download this URL.
 set -e
 # Docker Engine for Linux installation script.
