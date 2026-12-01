@@ -1,7 +1,7 @@
 #!/bin/sh
 # Local fixture for shxray tests (source: https://astral.sh/uv/install.sh).
 # Fetched: 2026-11-26. Upstream: https://github.com/astral-sh/uv
-# License: MIT OR Apache-2.0 (Copyright (c) 2025 Astral Software Inc.).
+# License: MIT (file header; upstream uv and cargo-dist are MIT OR Apache-2.0; Copyright (c) 2025 Astral Software Inc.; Copyright (c) 2022-2024 Axo Developer Co.).
 # See tests/fixtures/THIRD_PARTY_LICENSES.md. Tests must not download this URL.
 # shellcheck shell=dash
 # shellcheck disable=SC2039  # local is non-POSIX
