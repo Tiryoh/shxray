@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-26
+- Extended by: [ADR 0006](0006-install-destination-controls.md)
 
 ## Context
 
