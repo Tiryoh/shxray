@@ -414,7 +414,10 @@ function scanOwnFlags(
   args: string[],
   onFlag: (flag: string) => boolean,
 ): void {
-  const takes = new Set(DOWNLOAD_VALUE_FLAGS[command] ?? []);
+  const takes = new Set([
+    ...(DOWNLOAD_VALUE_FLAGS[command] ?? []),
+    ...(URL_OPERAND_FLAGS[command] ?? []),
+  ]);
   for (let index = 0; index < args.length; index++) {
     const word = unquote(args[index] ?? "");
     if (word === "--") return;
@@ -445,6 +448,8 @@ export function disablesTlsVerification(
   command: string,
   args: string[],
 ): boolean {
+  // `curl -k --version` prints a version. It does not download.
+  if (isDownloaderQuery(command, args)) return false;
   const long = command === "curl"
     ? "--insecure"
     : command === "wget"

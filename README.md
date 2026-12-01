@@ -192,11 +192,14 @@ Caveats:
 - Values produced by command substitution, indirect expansion, or the
   environment outside the script are not resolved. A default is reported only
   when it is a literal assignment used once, or a `${VAR:-default}` /
-  `${VAR:=default}` expansion. An install path is linked to that variable, or
-  to a CLI option that assigns it. If neither a written default nor a
-  derivation such as `dirname` is visible, the report says `unknown default`
-  and does not invent one. A value that is only `$OPTARG` or another single
-  variable is not a default.
+  `${VAR:=default}` expansion. A fallback is not reported when another
+  assignment sets that variable to a different value outside a CLI option
+  (`PREFIX=/opt` together with `${PREFIX:-/usr/local}` is `unknown default`).
+  An option arm such as `--prefix) PREFIX="$2"` does not remove the fallback.
+  An install path is linked to that variable, or to a CLI option that assigns
+  it. If neither a written default nor a derivation such as `dirname` is
+  visible, the report says `unknown default` and does not invent one. A value
+  that is only `$OPTARG` or another single variable is not a default.
 - OS and architecture tokens are normalized (`amd64` and `arm64` become
   `x86_64` and `aarch64`). The detections list keeps the script's spelling.
   Names come from `uname` (`-s`, `-o`, `-m`), from `case` and `[` comparisons

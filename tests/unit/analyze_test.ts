@@ -904,6 +904,30 @@ Deno.test("install paths link an unknown default and a flag without guessing", a
       sentence.includes("TARGET unknown default; override with --dir")
     ),
   );
+
+  const overwritten = await analyze(`
+    PREFIX=/opt
+    cp ./tool "\${PREFIX:-/usr/local}/bin/tool"
+  `);
+  const prefix = overwritten.installs[0]?.controls[0];
+  assertEquals(prefix, {
+    kind: "environment",
+    name: "PREFIX",
+    defaultValue: null,
+    defaultReason: "unknown default",
+    envOverride: null,
+    assigns: null,
+  });
+  assert(
+    overwritten.summary.sentences.some((sentence) =>
+      sentence.includes("PREFIX unknown default")
+    ),
+  );
+  assert(
+    overwritten.summary.sentences.every((sentence) =>
+      !sentence.includes("PREFIX=...")
+    ),
+  );
 });
 
 Deno.test("option values are not treated as TLS flags", async () => {
@@ -931,6 +955,14 @@ Deno.test("option values are not treated as TLS flags", async () => {
   assert(insecure.every((detail) => !detail.includes("--output --insecure")));
   assert(insecure.every((detail) => !detail.includes("curl -- --insecure")));
   assert(insecure.every((detail) => !detail.includes("wget --header")));
+
+  const version = await analyze("curl -k --version\n");
+  assertEquals(version.network.downloads, []);
+  assertEquals(
+    version.sideEffects.filter((fact) => fact.kind === "insecure-download"),
+    [],
+  );
+  assertEquals(version.summary.risk, "info");
 });
 
 Deno.test("downloader help and version queries are not downloads", async () => {
@@ -950,12 +982,16 @@ Deno.test("downloader help and version queries are not downloads", async () => {
     curl -v https://example.com/verbose
     curl -o --version https://example.com/filename
     wget -O "$file" https://example.com/wget
+    curl --url --version https://example.com/url-flag
+    curl --url=https://example.com/url-equals
   `);
   const urls = real.network.downloads.flatMap((fact) => fact.urls);
   assert(urls.includes("https://example.com/from-config"));
   assert(urls.includes("https://example.com/verbose"));
   assert(urls.includes("https://example.com/filename"));
   assert(urls.includes("https://example.com/wget"));
+  assert(urls.includes("https://example.com/url-flag"));
+  assert(urls.includes("https://example.com/url-equals"));
   assert(
     real.network.downloads.every((fact) =>
       !fact.evidence.snippet.includes("--help")
@@ -1064,13 +1100,30 @@ Deno.test("run_root apt-get is a package-manager side effect", async () => {
       run "$step" sudo "$@"
     }
     run_root "Install packages" apt-get install -y curl
+    run_root deps apt-get install curl
     run echo apt-get
   `);
   const managers = report.sideEffects.filter((fact) =>
     fact.kind === "package-manager"
   );
-  assertEquals(managers.length, 1);
-  assertStringIncludes(managers[0]!.detail, "apt-get install -y curl");
-  assert(!managers[0]!.detail.includes("echo apt-get"));
+  assertEquals(managers.length, 2);
+  assert(
+    managers.some((fact) => fact.detail.includes("apt-get install -y curl")),
+  );
+  assert(
+    managers.some((fact) => fact.detail.includes("run_root deps apt-get")),
+  );
+  assert(managers.every((fact) => !fact.detail.includes("echo apt-get")));
   assertEquals(report.summary.risk, "medium");
+
+  const indirect = await analyze(`
+    run() { "$@"; }
+    cmd=echo
+    run "$cmd" apt-get
+  `);
+  assertEquals(
+    indirect.sideEffects.filter((fact) => fact.kind === "package-manager"),
+    [],
+  );
+  assertEquals(indirect.summary.risk, "info");
 });

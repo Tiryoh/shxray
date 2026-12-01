@@ -226,14 +226,15 @@ export function extractFacts(
   printerNames: ReadonlySet<string> = new Set(),
   context: {
     bindings?: ReadonlyMap<string, VarBinding>;
-    forwarders?: ReadonlySet<string>;
+    /** Forwarding function name to the number of leading `shift`s before `"$@"`. */
+    forwarders?: ReadonlyMap<string, number>;
   } = {},
 ): ExtractedFacts {
   const collector = new Collector(
     source,
     printerNames,
     context.bindings ?? new Map(),
-    context.forwarders ?? new Set(),
+    context.forwarders ?? new Map(),
   );
   walk(file, (node) => {
     if (node.type === "Assign") {
@@ -268,14 +269,14 @@ class Collector {
   /** Variables assigned shell-c / privilege-runner strings (e.g. `sh_c='sudo -E sh -c'`). */
   readonly #shellRunners = new Map<string, Set<PrivilegeKind>>();
   readonly #bindings: ReadonlyMap<string, VarBinding>;
-  /** Functions that execute their arguments (`run "$@"`, `run_root ... "$@"`). */
-  readonly #forwarders: ReadonlySet<string>;
+  /** Forwarding function name to its leading `shift` count. */
+  readonly #forwarders: ReadonlyMap<string, number>;
 
   constructor(
     source: SourceMap,
     printerNames: ReadonlySet<string>,
     bindings: ReadonlyMap<string, VarBinding>,
-    forwarders: ReadonlySet<string>,
+    forwarders: ReadonlyMap<string, number>,
   ) {
     this.#source = source;
     this.#printerNames = printerNames;
@@ -647,7 +648,8 @@ class Collector {
     if (PACKAGE_MANAGERS.has(command)) {
       this.#addSideEffect("package-manager", "medium", detail, node.start);
     } else if (
-      this.#forwarders.has(command) && executedPackageManager(args)
+      this.#forwarders.has(command) &&
+      executedPackageManager(args, this.#forwarders.get(command) ?? 0)
     ) {
       this.#addSideEffect("package-manager", "medium", detail, node.start);
     }
@@ -1127,21 +1129,16 @@ function dynamicSeverity(text: string): Severity {
 }
 
 /**
- * Package manager actually executed by a forwarding wrapper.
- * Leading `$var` labels and quoted step names are not the command, so
- * `run_root "$STEP" apt-get install ...` counts and `run echo apt-get` does not.
+ * Package manager executed after a forwarding wrapper's leading `shift`s.
+ * `run_root() { step=$1; shift; "$@"; }` makes `run_root deps apt-get` run
+ * apt-get. `run() { "$@"; }` makes `run "$cmd" apt-get` run `$cmd`, not apt-get.
  */
-function executedPackageManager(args: string[]): string | null {
-  let index = 0;
-  while (index < args.length) {
-    const word = args[index] ?? "";
-    if (word === "" || word.startsWith("$") || /\s/.test(word)) {
-      index++;
-      continue;
-    }
-    break;
-  }
-  const command = unwrapCommand(args.slice(index)).command;
+function executedPackageManager(
+  args: string[],
+  leadingShifts: number,
+): string | null {
+  const rest = args.slice(Math.max(0, leadingShifts));
+  const command = unwrapCommand(rest).command;
   return PACKAGE_MANAGERS.has(command) ? command : null;
 }
 

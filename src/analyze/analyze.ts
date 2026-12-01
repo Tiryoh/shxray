@@ -42,11 +42,11 @@ export async function analyze(
   const facts = parsed.file
     ? extractFacts(source, parsed.file, printerNames, {
       bindings: meta?.bindings,
-      forwarders: new Set(
+      forwarders: new Map(
         meta
           ? [...meta.functions.values()].filter((fn) => fn.forwards).map((
             fn,
-          ) => fn.name)
+          ) => [fn.name, fn.leadingShifts])
           : [],
       ),
     })

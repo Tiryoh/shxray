@@ -77,6 +77,8 @@ interface ParamDefault {
 interface AssignmentFact {
   text: string;
   word: Word | null;
+  /** True when the assignment is the body of a CLI option, not an unconditional write. */
+  fromOption: boolean;
 }
 
 interface VarFacts {
@@ -103,10 +105,18 @@ export function buildInstallControlContext(
 ): InstallControlContext {
   const vars = new Map<string, VarFacts>();
   const optionsByVar = new Map<string, string[]>();
+  const optionAssigns = new Set<number>();
+  walk(file, (node) => {
+    if (node.type !== "CaseClause") return;
+    for (const start of optionAssignmentPositions(source, node)) {
+      optionAssigns.add(start);
+    }
+  });
   walk(file, (node) => {
     if (node.type === "ParamExp") recordParamDefault(source, node, vars);
-    else if (node.type === "Assign") recordAssignment(source, node, vars);
-    else if (node.type === "CaseClause") {
+    else if (node.type === "Assign") {
+      recordAssignment(source, node, vars, optionAssigns.has(node.start));
+    } else if (node.type === "CaseClause") {
       recordOptionAssignments(source, node, optionsByVar);
     }
   });
@@ -256,6 +266,18 @@ function showValue(value: string): string {
 function resolveVar(name: string, ctx: InstallControlContext): ResolvedVar {
   const facts = ctx.vars.get(name);
   const param = facts?.paramDefault ?? null;
+  // Option arms (`--prefix) PREFIX="$2"`) do not replace the fallback used
+  // when the option is absent. Any other assignment can overwrite it.
+  const assignments = (facts?.assignments ?? []).filter((item) =>
+    !item.fromOption
+  );
+  if (param && assignments.length > 0) {
+    if (
+      param.dynamic || !assignmentsAgreeWithDefault(name, assignments, param)
+    ) {
+      return unknown(null);
+    }
+  }
   if (param) {
     if (param.dynamic) return unknown(name);
     return {
@@ -375,14 +397,15 @@ function recordParamDefault(
   const name = node.param?.value;
   if (!name || !node.exp || !DEFAULT_OPS.has(node.exp.op)) return;
   const facts = ensureVar(vars, name);
-  if (facts.paramDefault) return;
   const word = node.exp.word;
-  if (!word) {
-    facts.paramDefault = { value: "", dynamic: false };
+  const text = word ? displayWord(source, word).trim() : "";
+  const dynamic = text.includes("$(") || text.includes("`");
+  if (facts.paramDefault) {
+    const same = !dynamic && !facts.paramDefault.dynamic &&
+      facts.paramDefault.value === text;
+    if (!same) facts.paramDefault = { value: "", dynamic: true };
     return;
   }
-  const text = displayWord(source, word).trim();
-  const dynamic = text.includes("$(") || text.includes("`");
   facts.paramDefault = { value: dynamic ? "" : text, dynamic };
 }
 
@@ -390,6 +413,7 @@ function recordAssignment(
   source: SourceMap,
   node: Assign,
   vars: Map<string, VarFacts>,
+  fromOption: boolean,
 ): void {
   const name = node.name?.value;
   if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return;
@@ -397,7 +421,43 @@ function recordAssignment(
   facts.assignments.push({
     text: node.value ? displayWord(source, node.value).trim() : "",
     word: node.value,
+    fromOption,
   });
+}
+
+function assignmentsAgreeWithDefault(
+  name: string,
+  assignments: readonly AssignmentFact[],
+  param: ParamDefault,
+): boolean {
+  return assignments.every((assignment) => {
+    const inner = singleParamDefault(assignment);
+    return inner !== null && !inner.dynamic && inner.name === name &&
+      inner.value === param.value;
+  });
+}
+
+/** Byte offsets of assignments that implement a CLI option. */
+function optionAssignmentPositions(
+  source: SourceMap,
+  clause: CaseClause,
+): number[] {
+  const subject = clause.word ? displayWord(source, clause.word) : "";
+  const positional = isPositionalSubject(subject);
+  const getopts = isGetoptsSubject(subject);
+  if (!positional && !getopts) return [];
+  const starts: number[] = [];
+  for (const item of clause.items) {
+    const flags = flagsOfItem(source, item, getopts && !positional);
+    if (flags.length === 0) continue;
+    const body = source.slice(item.start, item.end);
+    walk(item, (node) => {
+      if (node.type !== "Assign") return;
+      if (!assignmentComesFromOption(source, node, body)) return;
+      starts.push(node.start);
+    });
+  }
+  return starts;
 }
 
 function recordOptionAssignments(
