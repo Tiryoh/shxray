@@ -1,0 +1,82 @@
+---
+import "../styles/portal.css";
+import "@fontsource/familjen-grotesk/500.css";
+import "@fontsource/familjen-grotesk/600.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans-jp/japanese-400.css";
+import "@fontsource/ibm-plex-sans-jp/japanese-500.css";
+import "@fontsource/ibm-plex-sans-jp/japanese-600.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+import type { PortalCopy } from "../i18n/copy";
+
+interface Props {
+  lang: "en" | "ja";
+  title: string;
+  description: string;
+  canonicalPath: string;
+  nav: PortalCopy["nav"];
+  homeHref: string;
+}
+
+const { lang, title, description, canonicalPath, nav, homeHref } = Astro.props;
+const canonicalUrl = new URL(canonicalPath, "https://shxray.tiryoh.com").toString();
+const altLang = lang === "ja" ? "en" : "ja";
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang={lang} href={canonicalUrl} />
+    <link rel="alternate" hreflang={altLang} href={new URL(nav.switchAltHref, "https://shxray.tiryoh.com").toString()} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{nav.skip}</a>
+    <header class="site-header">
+      <nav class="container site-nav" aria-label={lang === "ja" ? "メインナビゲーション" : "Primary"}>
+        <a class="wordmark" href={homeHref} aria-label="shxray home">
+          <span class="wordmark__mark" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span>shxray</span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-links__secondary">
+            <a href="#workbench">{nav.workbench}</a>
+          </li>
+          <li class="nav-links__secondary">
+            <a href="#install">{nav.install}</a>
+          </li>
+          <li class="nav-links__secondary">
+            <a href="#reference">{nav.reference}</a>
+          </li>
+          <li>
+            <a href="https://github.com/Tiryoh/shxray" rel="noopener noreferrer">GitHub</a>
+          </li>
+          <li>
+            <a class="nav-lang" href={nav.switchAltHref} hreflang={altLang}>
+              {nav.switchAltLabel}
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+  </body>
+</html>

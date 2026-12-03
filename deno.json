@@ -26,6 +26,7 @@
     "noUncheckedIndexedAccess": true
   },
   "lint": {
+    "exclude": ["site/node_modules/", "site/dist/", "site/.astro/"],
     "rules": {
       "tags": ["recommended"]
     }
