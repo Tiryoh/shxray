@@ -1,0 +1,110 @@
+name: Release Assets
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of an existing GitHub Release (draft or published; the git tag must already exist)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }}-${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: x86_64
+            deno_target: x86_64-unknown-linux-gnu
+            smoke_test: true
+          - os: linux
+            arch: aarch64
+            deno_target: aarch64-unknown-linux-gnu
+            smoke_test: false
+          - os: darwin
+            arch: x86_64
+            deno_target: x86_64-apple-darwin
+            smoke_test: false
+          - os: darwin
+            arch: aarch64
+            deno_target: aarch64-apple-darwin
+            smoke_test: false
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.8
+
+      - name: Compile standalone binary
+        env:
+          DENO_TARGET: ${{ matrix.deno_target }}
+          ASSET_OS: ${{ matrix.os }}
+          ASSET_ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p release-stage release-out
+          deno compile \
+            --allow-read \
+            --allow-env \
+            --target "$DENO_TARGET" \
+            --output release-stage/shxray \
+            src/main.ts
+          cp LICENSE THIRD_PARTY_LICENSES.md release-stage/
+          tar -C release-stage -czf "release-out/shxray-${ASSET_OS}-${ASSET_ARCH}.tar.gz" shxray LICENSE THIRD_PARTY_LICENSES.md
+
+      - name: Smoke test native binary
+        if: matrix.smoke_test
+        env:
+          ASSET_OS: ${{ matrix.os }}
+          ASSET_ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p smoke-tmp
+          tar -xzf "release-out/shxray-${ASSET_OS}-${ASSET_ARCH}.tar.gz" -C smoke-tmp
+          ./smoke-tmp/shxray --version
+          ./smoke-tmp/shxray --json tests/fixtures/installer.sh > /dev/null
+          ./smoke-tmp/shxray --posix --json install.sh > /dev/null
+
+      - name: Upload archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shxray-${{ matrix.os }}-${{ matrix.arch }}
+          path: release-out/shxray-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  attach:
+    name: Attach binaries to release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built archives
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: release-assets
+        run: |
+          sha256sum shxray-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+        working-directory: release-assets
+        run: |
+          gh release upload "$RELEASE_TAG" shxray-*.tar.gz SHA256SUMS --clobber

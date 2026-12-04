@@ -26,6 +26,14 @@ help instead of waiting for a script.
 
 ## Install
 
+Download a standalone binary (`linux-x86_64`, `linux-aarch64`, `darwin-x86_64`, `darwin-aarch64`) and `SHA256SUMS` directly from [GitHub Releases](https://github.com/Tiryoh/shxray/releases/latest).
+
+Or use the POSIX installer script (verifies SHA-256 and installs to `$HOME/.local/bin` without `sudo`):
+
+```bash
+curl -sSfL https://raw.githubusercontent.com/Tiryoh/shxray/main/install.sh | sh
+```
+
 From a clone of this repository:
 
 ```bash
