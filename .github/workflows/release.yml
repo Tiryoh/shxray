@@ -107,4 +107,4 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
         working-directory: release-assets
         run: |
-          gh release upload "$RELEASE_TAG" shxray-*.tar.gz SHA256SUMS --clobber
+          gh release upload "$RELEASE_TAG" shxray-*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
