@@ -20,7 +20,7 @@
 - **外部 URL 取得の非採用**: ブラウザから任意の URL を自動取得する機能は提供しない。サーバー側で `curl` とブラウザに別の中身を出し分ける偽装（Cloaking）や、閲覧者のネットワーク・IP を踏み台にされるリスクを避けるため、入力手段はテキスト貼り付けおよびローカル `.sh` ファイルの読み込み（`FileReader`）のみとし、その理由をワークベンチ下部にも明記する。
 - **URL フラグメント受け口（将来の CLI 連携用）**: 将来 CLI からブラウザ版を開く用途に備え、`#s=<deflate-raw-base64url>[&name=<filename>][&variant=bash|posix]` のフラグメント読み込みに対応する。`#` 以降は HTTP サーバーへ送信されず、展開サイズ上限（256 KiB）で保護したうえで展開直後に `history.replaceState` で URL を `#workbench` へ戻す。
 - **多言語対応**: `src/analyze/` の `locale`（`en` / `ja`）に合わせて、英語を既定（`/`）、日本語を `/ja/` として静的生成し、プレイグラウンド内でも解析出力言語を切り替えられるようにする。
-- **ホスティングとセキュリティヘッダ**: Cloudflare Pages で配信し、`site/public/_headers` により厳格な `Content-Security-Policy`（外部接続を遮断する `connect-src 'self'` 等）と `main.wasm` のキャッシュヘッダを付与する。
+- **ホスティングとセキュリティヘッダ**: Cloudflare Pages で配信し、`site/public/_headers` により厳格な `Content-Security-Policy`（外部接続を遮断する `connect-src 'self'` 等）と `main.wasm` のキャッシュヘッダを付与する。デプロイは `.github/workflows/deploy-site.yml` から `cloudflare/wrangler-action` で行う。
 - **既存 CLI とガードレールの維持**: `src/analyze/` が `Deno.*` を参照しない制約、実インストーラ URL への fetch 記述を禁止するテスト（`tests/unit/architecture_test.ts`）、および `deno task compile` の単一バイナリビルドに影響を与えない。`sh-syntax` のバージョンは ADR 0002 と同じく `0.8.7` に固定する。
 
 ## Alternatives Considered
