@@ -2,6 +2,7 @@
   "name": "shxray",
   "compatibility_date": "2026-12-01",
   "preview_urls": true,
+  "previews": {},
   "assets": {
     "directory": "./dist"
   }
