@@ -3,6 +3,13 @@
   "compatibility_date": "2026-12-01",
   "preview_urls": true,
   "previews": {},
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
   "assets": {
     "directory": "./dist"
   }
