@@ -1,13 +1,30 @@
 import type { AnalysisReport, FlowStep, Locale } from "@shxray/analyze";
 
-const PRIVILEGE_PATTERN = /\b(sudo|doas|su|pkexec)\b/i;
+const PRIVILEGE_PATTERN =
+  /\b(?:With|with) (?:sudo|doas|su|pkexec)\b|\b(?:sudo|doas|pkexec)\b|\b(?:sudo|doas|su|pkexec)(?:・(?:sudo|doas|su|pkexec))*\s*で|(?<=with )su\b|\bsu(?=\s*で)/;
 const NEGATED_PRIVILEGE_PATTERN =
-  /^(no\s+sudo|sudo\s+などの権限昇格は検出されませんでした|権限昇格は使|does\s+not\s+use\s+sudo)/i;
+  /^(?:No |sudo \/ doas \/ su \/ pkexec の使用は検出されませんでした|sudo\s+などの権限昇格は検出されませんでした|権限昇格は使|does\s+not\s+use\s+sudo)/i;
 
 export function mentionsEscalation(text: string): boolean {
   if (NEGATED_PRIVILEGE_PATTERN.test(text.trim())) return false;
   if (text.includes("権限昇格は") && text.includes("ません")) return false;
   return PRIVILEGE_PATTERN.test(text);
+}
+
+function truncateUnicode(text: string, maxCodeUnits: number): string {
+  if (maxCodeUnits <= 0) return "";
+  let result = "";
+  let units = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0);
+    // Replace any lone surrogate so encodeURIComponent never throws URIError.
+    const safe =
+      code !== undefined && code >= 0xd800 && code <= 0xdfff ? "\uFFFD" : ch;
+    if (units + safe.length > maxCodeUnits) break;
+    result += safe;
+    units += safe.length;
+  }
+  return result;
 }
 
 export function renderPlainTerminal(report: AnalysisReport): string {
@@ -194,11 +211,12 @@ export function buildAiPrompt(
 
   const full = `${header}\n\n---\n${sections.join("\n\n")}`;
   if (full.length <= maxLength) {
-    return { text: full, trimmed: false };
+    return { text: truncateUnicode(full, full.length), trimmed: false };
   }
   const suffix = isJa ? "\n…(URL長制限のため省略)" : "\n…(truncated for URL length)";
+  const budget = Math.max(0, maxLength - suffix.length);
   return {
-    text: full.slice(0, Math.max(0, maxLength - suffix.length)) + suffix,
+    text: truncateUnicode(full, budget) + suffix,
     trimmed: true,
   };
 }

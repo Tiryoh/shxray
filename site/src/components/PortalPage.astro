@@ -5,6 +5,7 @@ import type { AnalysisReport, Locale } from "@shxray/analyze";
 import { INSTALL_SH_FRAGMENT_HREF, PRESETS } from "../data/presets";
 import { COPY } from "../i18n/copy";
 import { buildAiPrompt, mentionsEscalation, renderPlainTerminal, riskLabel } from "../lib/format";
+import { renderDetailsHtml, renderFlowItemsHtml } from "../lib/report-html";
 import type { BootstrapPreset, PortalBootstrap } from "../scripts/workbench";
 
 interface Props {
@@ -129,6 +130,12 @@ const mappingPairs = [
 
 const initialTerminal = renderPlainTerminal(first.report);
 const initialJson = JSON.stringify(first.report, null, 2);
+const initialFlowHtml = renderFlowItemsHtml(first.report.flow.steps);
+const initialDetailsHtml = renderDetailsHtml(
+  first.report,
+  t.workbench.detailsHeadings,
+  t.workbench.noItems,
+);
 const initialPrompt = buildAiPrompt(first.report, locale, 2400).text;
 const initialChatGptUrl = `https://chatgpt.com/?q=${encodeURIComponent(initialPrompt)}`;
 const initialClaudeUrl = `https://claude.ai/new?q=${encodeURIComponent(initialPrompt)}`;
@@ -139,6 +146,7 @@ const bootstrapPayload: PortalBootstrap = {
     copy: t.hero.copy,
     copied: t.hero.copied,
     linesUnit: t.hero.linesUnit,
+    statusReady: t.workbench.statusReady,
     statusLoading: t.workbench.statusLoading,
     statusAnalyzing: t.workbench.statusAnalyzing,
     statusParsed: t.workbench.statusParsed,
@@ -486,80 +494,17 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
                   </p>
                 ))}
               </div>
-              <ol class="wb-flow">
-                {first.report.flow.steps.map((step, idx) => (
-                  <li
-                    class={`wb-flow__item${
-                      mentionsEscalation(step.text) ? " wb-flow__item--escalation" : ""
-                    }`}
-                  >
-                    <span class="wb-flow__idx">{idx + 1}.</span>
-                    <div class="wb-flow__main">
-                      <span class="wb-flow__text">{step.text}</span>
-                      {step.unresolved && <span class="wb-flow__note">{step.unresolved}</span>}
-                    </div>
-                    {step.line && (
-                      <button type="button" class="wb-line-link" data-jump-line={step.line}>
-                        L{step.line}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ol>
+              {first.report.flow.note && <p class="wb-flow__note">{first.report.flow.note}</p>}
+              <ol class="wb-flow" set:html={initialFlowHtml}></ol>
             </section>
 
-            <section class="wb-panel" data-wb-panel="details" id="wb-panel-details" hidden>
-              <div class="wb-detail-group">
-                <h3 class="wb-detail-group__title">{t.workbench.detailsHeadings.platforms}</h3>
-                <ul class="wb-detail-list">
-                  <li>OS: <code>{first.report.platforms.operatingSystems.join(", ")}</code></li>
-                  <li>Arch: <code>{first.report.platforms.architectures.join(", ")}</code></li>
-                </ul>
-              </div>
-              <div class="wb-detail-group">
-                <h3 class="wb-detail-group__title">{t.workbench.detailsHeadings.installs}</h3>
-                <ul class="wb-detail-list">
-                  {first.report.installs.map((fact) => (
-                    <li>
-                      <code>{fact.action}</code> <code>{fact.destination}</code>
-                      <button type="button" class="wb-line-link" data-jump-line={fact.evidence.line}>
-                        L{fact.evidence.line}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div class="wb-detail-group">
-                <h3 class="wb-detail-group__title">{t.workbench.detailsHeadings.privileges}</h3>
-                <ul class="wb-detail-list">
-                  {first.report.privileges.map((fact) => (
-                    <li>
-                      <span class={fact.kind !== "root-check" ? "wb-text--danger" : ""}>
-                        <code>{fact.kind}</code> {fact.detail}
-                      </span>
-                      <button type="button" class="wb-line-link" data-jump-line={fact.evidence.line}>
-                        L{fact.evidence.line}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div class="wb-detail-group">
-                <h3 class="wb-detail-group__title">{t.workbench.detailsHeadings.sideEffects}</h3>
-                <ul class="wb-detail-list">
-                  {first.report.sideEffects.map((fact) => (
-                    <li>
-                      <span class={fact.severity === "high" || fact.severity === "medium" ? "wb-text--danger" : ""}>
-                        <code>{fact.kind}</code> ({fact.severity}) {fact.detail}
-                      </span>
-                      <button type="button" class="wb-line-link" data-jump-line={fact.evidence.line}>
-                        L{fact.evidence.line}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
+            <section
+              class="wb-panel"
+              data-wb-panel="details"
+              id="wb-panel-details"
+              hidden
+              set:html={initialDetailsHtml}
+            ></section>
 
             <section class="wb-panel wb-panel--code" data-wb-panel="json" hidden>
               <pre class="wb-pre"><code id="wb-json-code">{initialJson}</code></pre>

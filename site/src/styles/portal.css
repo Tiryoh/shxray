@@ -815,6 +815,17 @@ html[lang="ja"] .footer-statement {
   position: relative;
 }
 
+.wb-file-btn:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@supports selector(:has(*)) {
+  .wb-file-btn:focus-within:not(:has(:focus-visible)) {
+    outline: none;
+  }
+}
+
 .wb-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -1124,9 +1135,9 @@ html[lang="ja"] .footer-statement {
 }
 
 .wb-flow__child {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-xs);
   font-size: var(--text-xs);
 }

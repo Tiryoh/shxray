@@ -63,12 +63,15 @@ async function inflateRawBounded(bytes: Uint8Array): Promise<string | null> {
 
 function sanitizeFilename(raw: string | null): string {
   if (!raw) return "stdin.sh";
-  let cleaned = "";
-  for (let i = 0; i < raw.length; i++) {
-    const code = raw.charCodeAt(i);
-    if (code >= 0x20 && code !== 0x7f) cleaned += raw[i];
+  const chars: string[] = [];
+  for (const ch of raw) {
+    const code = ch.codePointAt(0);
+    if (code === undefined) continue;
+    if (code < 0x20 || code === 0x7f) continue;
+    if (code >= 0xd800 && code <= 0xdfff) continue;
+    chars.push(ch);
   }
-  const trimmed = cleaned.trim().slice(0, 64);
+  const trimmed = Array.from(chars.join("").trim()).slice(0, 64).join("");
   return trimmed.length > 0 ? trimmed : "stdin.sh";
 }
 
