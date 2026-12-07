@@ -1,0 +1,725 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { analyze } from "@shxray/analyze";
+import type { AnalysisReport, Locale } from "@shxray/analyze";
+import { INSTALL_SH_FRAGMENT_HREF, PRESETS } from "../data/presets";
+import { COPY } from "../i18n/copy";
+import { buildAiPrompt, mentionsEscalation, renderPlainTerminal, riskLabel } from "../lib/format";
+import { renderDetailsHtml, renderFlowItemsHtml } from "../lib/report-html";
+import type { BootstrapPreset, PortalBootstrap } from "../scripts/workbench";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = COPY[locale];
+const canonicalPath = locale === "ja" ? "/ja/" : "/";
+const homeHref = canonicalPath;
+
+function buildHeroExcerpt(
+  id: string,
+  source: string,
+  report: AnalysisReport,
+): Array<{ ln: number; text: string; hot: boolean }> {
+  const rawLines = source.split("\n");
+  if (id === "installer") {
+    const picked = [61, 70, 71, 72, 75, 77, 81, 87];
+    return picked.map((ln) => ({
+      ln,
+      text: (rawLines[ln - 1] ?? "").trim(),
+      hot: ln === 75 || ln === 87,
+    }));
+  }
+  const hotLines = new Set<number>([
+    ...report.privileges
+      .filter((p) => p.kind !== "root-check")
+      .map((p) => p.evidence.line),
+    ...report.sideEffects
+      .filter((s) => s.severity === "high" || s.severity === "medium")
+      .map((s) => s.evidence.line),
+  ]);
+  const nonEmpty: Array<{ ln: number; text: string; hot: boolean }> = [];
+  rawLines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) return;
+    nonEmpty.push({ ln: idx + 1, text: trimmed, hot: hotLines.has(idx + 1) });
+  });
+  return nonEmpty.slice(0, 8);
+}
+
+const analyzedPresets: BootstrapPreset[] = await Promise.all(
+  PRESETS.map(async (preset) => {
+    const report = await analyze(preset.source, {
+      name: preset.filename,
+      variant: preset.variant,
+      locale,
+    });
+    return {
+      id: preset.id,
+      filename: preset.filename,
+      variant: preset.variant,
+      source: preset.source,
+      heroExcerpt: buildHeroExcerpt(preset.id, preset.source, report),
+      report,
+    };
+  }),
+);
+
+const first = analyzedPresets[0]!;
+const heroPresets = analyzedPresets.slice(0, 3);
+const heroFlowSteps = first.report.flow.steps
+  .filter((step) => step.line !== null && [70, 71, 75, 77, 81, 87].includes(step.line))
+  .slice(0, 5);
+
+const stepByLine = new Map<number, string>();
+for (const step of first.report.flow.steps) {
+  if (step.line !== null && !stepByLine.has(step.line)) {
+    stepByLine.set(step.line, step.text);
+  }
+}
+
+const platformSummarySentence =
+  first.report.summary.sentences.find((s) =>
+    s.includes("darwin") || s.includes("linux") || s.includes("x86_64")
+  ) ??
+  `${first.report.platforms.operatingSystems.join(", ")} / ${first.report.platforms.architectures.join(", ")}`;
+
+const mappingPairs = [
+  {
+    key: "os",
+    ln: 11,
+    code: 'OS="$(uname -s)"; ARCH="$(uname -m)"',
+    text: platformSummarySentence,
+    json: '"platforms": { "operatingSystems": ["darwin", "freebsd", "linux"], "architectures": ["aarch64", "x86_64"] }',
+    danger: false,
+  },
+  {
+    key: "download",
+    ln: 70,
+    code: 'curl -fsSL "$URL" -o "$TMP/tool.tar.gz"',
+    text: stepByLine.get(70) ?? 'Downloads "$URL" with curl.',
+    json: '"downloads": [{ "tool": "curl", "references": ["$URL"], "line": 70 }]',
+    danger: false,
+  },
+  {
+    key: "verify",
+    ln: 71,
+    code: 'sha256sum -c "$TMP/checksums.txt"',
+    text: stepByLine.get(71) ?? "Checks a checksum with sha256sum.",
+    json: '"integrity": [{ "tool": "sha256sum", "verifies": true, "line": 71 }]',
+    danger: false,
+  },
+  {
+    key: "sudo",
+    ln: 75,
+    code: '$SUDO install -m 755 "$TMP/tool" "$PREFIX/bin/tool"',
+    text: stepByLine.get(75) ?? "With sudo, installs to $PREFIX/bin/tool.",
+    json: '"privileges": [{ "kind": "sudo", "line": 75 }], "installs": [{ "destination": "$PREFIX/bin/tool" }]',
+    danger: true,
+  },
+  {
+    key: "hook",
+    ln: 87,
+    code: "curl -fsSL https://example.com/hook.sh | bash",
+    text: stepByLine.get(87) ?? "Pipes into bash: curl -fsSL https://example.com/hook.sh | bash.",
+    json: '"sideEffects": [{ "kind": "pipe-to-shell", "severity": "high", "line": 87 }]',
+    danger: true,
+  },
+];
+
+const initialTerminal = renderPlainTerminal(first.report);
+const initialJson = JSON.stringify(first.report, null, 2);
+const initialFlowHtml = renderFlowItemsHtml(first.report.flow.steps);
+const initialDetailsHtml = renderDetailsHtml(
+  first.report,
+  t.workbench.detailsHeadings,
+  t.workbench.noItems,
+);
+const initialPrompt = buildAiPrompt(first.report, locale, 2400).text;
+const initialChatGptUrl = `https://chatgpt.com/?q=${encodeURIComponent(initialPrompt)}`;
+const initialClaudeUrl = `https://claude.ai/new?q=${encodeURIComponent(initialPrompt)}`;
+
+const bootstrapPayload: PortalBootstrap = {
+  locale,
+  labels: {
+    copy: t.hero.copy,
+    copied: t.hero.copied,
+    linesUnit: t.hero.linesUnit,
+    statusReady: t.workbench.statusReady,
+    statusLoading: t.workbench.statusLoading,
+    statusAnalyzing: t.workbench.statusAnalyzing,
+    statusParsed: t.workbench.statusParsed,
+    statusError: t.workbench.statusError,
+    noItems: t.workbench.noItems,
+    copyPrompt: t.workbench.askAi.copyPrompt,
+    copiedPrompt: t.workbench.askAi.copiedPrompt,
+    geminiNotice: t.workbench.askAi.geminiNotice,
+    trimmedNotice: t.workbench.askAi.trimmedNotice,
+    detailsHeadings: t.workbench.detailsHeadings,
+  },
+  presets: analyzedPresets,
+};
+
+const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
+  "</script>",
+  "<\\/script>",
+);
+---
+<BaseLayout
+  lang={locale}
+  title={t.meta.title}
+  description={t.meta.description}
+  canonicalPath={canonicalPath}
+  nav={t.nav}
+  homeHref={homeHref}
+>
+  <!-- 1. Hero: Stage -->
+  <section class="hero" aria-labelledby="hero-title">
+    <canvas class="hero__field" id="cobalt-field" aria-hidden="true"></canvas>
+    <div class="container hero__inner">
+      <div class="hero__grid">
+        <div class="hero__copy">
+          <h1 class="hero__title" id="hero-title">{t.hero.title}</h1>
+          <p class="lead hero__lead">{t.hero.lead}</p>
+          <div class="hero__actions">
+            <a class="key key--primary" href="#workbench">{t.hero.primaryCta}</a>
+            <a class="key" href="#install">{t.hero.secondaryCta}</a>
+          </div>
+          <div class="cmd-chip cut--sm">
+            <code class="cmd-chip__code">
+              <span class="cmd-chip__prompt" aria-hidden="true">$</span>curl -fsSL https://example.com/install.sh | shxray
+            </code>
+            <button
+              type="button"
+              class="key key--compact"
+              data-copy="curl -fsSL https://example.com/install.sh | shxray"
+              aria-label={locale === "ja" ? "パイプコマンドをコピー" : "Copy curl pipe command"}
+            >
+              {t.hero.copy}
+            </button>
+          </div>
+        </div>
+
+        <div class="xray-stage cut graphite" id="hero-stage">
+          <div class="xray-stage__bar">
+            <div
+              class="xray-stage__tabs"
+              role="tablist"
+              aria-label={locale === "ja" ? "サンプルスクリプト" : "Sample installer scripts"}
+            >
+              {heroPresets.map((preset, index) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class="stage-tab"
+                  data-hero-preset={preset.id}
+                  aria-selected={index === 0 ? "true" : "false"}
+                  tabindex={index === 0 ? 0 : -1}
+                >
+                  {preset.filename}
+                </button>
+              ))}
+            </div>
+            <span class="stage-status" role="status">{t.hero.statusStatic}</span>
+          </div>
+
+          <div class="xray-stage__panes">
+            <div class="xray-pane xray-pane--source">
+              <div class="xray-pane__head">
+                <span id="hero-source-name">{first.filename}</span>
+                <span id="hero-source-variant">{first.variant}</span>
+              </div>
+              <ol class="xray-code" id="hero-source-lines">
+                {first.heroExcerpt.map((row) => (
+                  <li class={`xray-code__line${row.hot ? " xray-code__line--hot" : ""}`}>
+                    <span class="xray-code__ln">{row.ln}</span>
+                    <code class="xray-code__text">{row.text}</code>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div class="xray-pane">
+              <div class="xray-pane__head">
+                <span>{t.hero.reportHeading}</span>
+                <span id="hero-platforms">{first.report.platforms.operatingSystems.join(", ")}</span>
+              </div>
+              <div class="xray-report" id="hero-report-body">
+                <div class="xray-risk">
+                  <span class="xray-risk__badge" data-risk={first.report.summary.risk}>
+                    {riskLabel(first.report.summary.risk, locale)}
+                  </span>
+                  <span class="xray-risk__meta">
+                    {first.report.source.lines} {t.hero.linesUnit}
+                  </span>
+                </div>
+                <p class="xray-summary">
+                  {first.report.summary.sentences[0]}
+                </p>
+                <ol class="xray-flow">
+                  {heroFlowSteps.map((step, index) => (
+                    <li
+                      class={`xray-flow__item${
+                        mentionsEscalation(step.text)
+                          ? " xray-flow__item--escalation"
+                          : ""
+                      }`}
+                    >
+                      <span class="xray-flow__idx">{index + 1}.</span>
+                      <span class="xray-flow__text">{step.text}</span>
+                      {step.line && <span class="xray-flow__ln">L{step.line}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Platforms and requirements: Cobalt ruled rows -->
+  <section class="section section--ledger" id="platforms" aria-labelledby="platforms-title">
+    <div class="container">
+      <div class="head-split">
+        <h2 id="platforms-title">{t.platforms.heading}</h2>
+        <p class="lead head-split__lead">{t.platforms.lead}</p>
+      </div>
+      <dl class="ledger">
+        {t.platforms.rows.map((row) => (
+          <div class="ledger__row">
+            <dt class="ledger__term">{row.label}</dt>
+            <dd class="ledger__desc">
+              <span class="ledger__text">{row.value}</span>
+              {row.code && <code class="ledger__code">{row.code}</code>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- 3. Before and after: Two-pane graphite mapping (Cobalt Range) -->
+  <section class="section section--mapping" id="mapping" aria-labelledby="mapping-title">
+    <div class="container">
+      <div class="head-split">
+        <h2 id="mapping-title">{t.mapping.heading}</h2>
+        <p class="lead head-split__lead">{t.mapping.lead}</p>
+      </div>
+      <div class="mapping cut graphite" id="mapping-view" data-mapping-mode="text">
+        <div class="mapping__head">
+          <span>{t.mapping.leftTitle}</span>
+          <div
+            class="mapping__tabs"
+            role="tablist"
+            aria-label={locale === "ja" ? "出力形式" : "Output format"}
+          >
+            <button
+              type="button"
+              role="tab"
+              class="stage-tab"
+              data-mapping-tab="text"
+              aria-selected="true"
+              tabindex="0"
+            >
+              {t.mapping.tabDefault}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="stage-tab"
+              data-mapping-tab="json"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              {t.mapping.tabJson}
+            </button>
+          </div>
+        </div>
+        <div class="mapping__body">
+          {mappingPairs.map((pair) => (
+            <div
+              class={`mapping__row${pair.danger ? " mapping__row--danger" : ""}`}
+              data-map-key={pair.key}
+              tabindex="0"
+            >
+              <div class="mapping__cell mapping__cell--left">
+                <span class="xray-code__ln">{pair.ln}</span>
+                <code class="mapping__code">{pair.code}</code>
+              </div>
+              <div class="mapping__elbow" aria-hidden="true"></div>
+              <div class="mapping__cell mapping__cell--right">
+                <span class="mapping__text" data-mapping-out="text">{pair.text}</span>
+                <code class="mapping__code mapping__code--json" data-mapping-out="json" hidden>{pair.json}</code>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Live X-ray Workbench (Web Worker + sh-syntax Wasm) -->
+  <section class="section section--workbench" id="workbench" aria-labelledby="workbench-title">
+    <div class="container">
+      <div class="head-split">
+        <h2 id="workbench-title">{t.workbench.heading}</h2>
+        <p class="lead head-split__lead">{t.workbench.lead}</p>
+      </div>
+
+      <div class="wb-controls">
+        <div class="wb-tray" role="group" aria-label={locale === "ja" ? "サンプル切替" : "Preset scripts"}>
+          {PRESETS.map((preset, idx) => (
+            <button
+              type="button"
+              class="key key--compact wb-tray__key"
+              data-wb-preset={preset.id}
+              aria-pressed={idx === 0 ? "true" : "false"}
+            >
+              {preset.label[locale]}
+            </button>
+          ))}
+        </div>
+
+        <div class="wb-controls__right">
+          <div class="wb-tray" role="group" aria-label={t.workbench.shellLabel}>
+            <button
+              type="button"
+              class="key key--compact wb-tray__key"
+              data-wb-variant="bash"
+              aria-pressed="true"
+            >
+              Bash
+            </button>
+            <button
+              type="button"
+              class="key key--compact wb-tray__key"
+              data-wb-variant="posix"
+              aria-pressed="false"
+            >
+              POSIX
+            </button>
+          </div>
+
+          <div class="wb-tray" role="group" aria-label={t.workbench.langLabel}>
+            <button
+              type="button"
+              class="key key--compact wb-tray__key"
+              data-wb-locale="en"
+              aria-pressed={locale === "en" ? "true" : "false"}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              class="key key--compact wb-tray__key"
+              data-wb-locale="ja"
+              aria-pressed={locale === "ja" ? "true" : "false"}
+            >
+              JA
+            </button>
+          </div>
+
+          <label class="key key--compact wb-file-btn">
+            <input
+              type="file"
+              id="wb-file-input"
+              class="visually-hidden"
+              accept=".sh,.bash,.zsh,.txt,text/plain,application/x-sh"
+            />
+            <span>{t.workbench.loadFile}</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="wb-shell cut" id="wb-drop-zone">
+        <div class="wb-pane wb-pane--input">
+          <div class="wb-pane__bar">
+            <label for="wb-editor" class="wb-pane__filename" id="wb-active-file">
+              {first.filename}
+            </label>
+            <span class="wb-pane__hint">{t.workbench.dropHint}</span>
+          </div>
+          <div class="wb-editor-wrap">
+            <div class="wb-gutter" id="wb-gutter" aria-hidden="true"></div>
+            <textarea
+              id="wb-editor"
+              class="wb-editor"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              aria-label={t.workbench.sourceLabel}
+            >{first.source}</textarea>
+          </div>
+        </div>
+
+        <div class="wb-pane wb-pane--output">
+          <div class="wb-pane__bar wb-pane__bar--output">
+            <div class="wb-tabs" role="tablist" aria-label={locale === "ja" ? "レポート表示形式" : "Report views"}>
+              <button type="button" role="tab" class="wb-tab" data-wb-tab="summary" aria-selected="true" tabindex="0">
+                {t.workbench.tabs.summary}
+              </button>
+              <button type="button" role="tab" class="wb-tab" data-wb-tab="details" aria-selected="false" tabindex="-1">
+                {t.workbench.tabs.details}
+              </button>
+              <button type="button" role="tab" class="wb-tab" data-wb-tab="json" aria-selected="false" tabindex="-1">
+                {t.workbench.tabs.json}
+              </button>
+              <button type="button" role="tab" class="wb-tab" data-wb-tab="terminal" aria-selected="false" tabindex="-1">
+                {t.workbench.tabs.terminal}
+              </button>
+            </div>
+            <div class="wb-pane__meta">
+              <span class="wb-status" id="wb-status" role="status">{t.workbench.statusReady}</span>
+              <button type="button" class="wb-copy-mini" id="wb-copy-output">{t.workbench.copyOutput}</button>
+            </div>
+          </div>
+
+          <div class="wb-panels">
+            <section class="wb-panel" data-wb-panel="summary" id="wb-panel-summary">
+              <div class="wb-report-head">
+                <span class="xray-risk__badge" data-risk={first.report.summary.risk}>
+                  {riskLabel(first.report.summary.risk, locale)}
+                </span>
+                <span class="xray-risk__meta">
+                  {first.report.source.lines} {t.hero.linesUnit}
+                </span>
+              </div>
+              <div class="wb-summary-block">
+                {first.report.summary.sentences.map((s) => (
+                  <p class={`wb-summary-line${mentionsEscalation(s) ? " wb-text--danger" : ""}`}>
+                    {s}
+                  </p>
+                ))}
+              </div>
+              {first.report.flow.note && <p class="wb-flow__note">{first.report.flow.note}</p>}
+              <ol class="wb-flow" set:html={initialFlowHtml}></ol>
+            </section>
+
+            <section
+              class="wb-panel"
+              data-wb-panel="details"
+              id="wb-panel-details"
+              hidden
+              set:html={initialDetailsHtml}
+            ></section>
+
+            <section class="wb-panel wb-panel--code" data-wb-panel="json" hidden>
+              <pre class="wb-pre"><code id="wb-json-code">{initialJson}</code></pre>
+            </section>
+
+            <section class="wb-panel wb-panel--code" data-wb-panel="terminal" hidden>
+              <pre class="wb-pre"><code id="wb-terminal-code">{initialTerminal}</code></pre>
+            </section>
+          </div>
+
+          <div class="wb-ai-bar">
+            <div class="wb-ai-bar__head">
+              <span class="wb-ai-bar__label">{t.workbench.askAi.label}</span>
+              <span class="wb-ai-bar__hint">{t.workbench.askAi.hint}</span>
+            </div>
+            <div class="wb-ai-bar__actions">
+              <a
+                id="wb-ask-chatgpt"
+                class="wb-ai-btn"
+                href={initialChatGptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ChatGPT
+              </a>
+              <a
+                id="wb-ask-claude"
+                class="wb-ai-btn"
+                href={initialClaudeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Claude
+              </a>
+              <button
+                type="button"
+                id="wb-ask-gemini"
+                class="wb-ai-btn"
+              >
+                Gemini
+              </button>
+              <button
+                type="button"
+                id="wb-copy-prompt"
+                class="wb-ai-btn wb-ai-btn--quiet"
+              >
+                {t.workbench.askAi.copyPrompt}
+              </button>
+            </div>
+            <p class="wb-ai-feedback" id="wb-ai-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <p class="section-caption wb-fetch-note">
+        {t.workbench.noAutoFetchNote.before}<code>{t.workbench.noAutoFetchNote.command}</code>{t.workbench.noAutoFetchNote.after}
+      </p>
+    </div>
+  </section>
+
+  <!-- 5. Install CLI and Reference Band -->
+  <section class="section section--band" id="install" aria-labelledby="install-title">
+    <div class="container">
+      <div class="install-grid">
+        <div class="install-col">
+          <h2 id="install-title">{t.install.heading}</h2>
+          <p class="lead install-lead">{t.install.lead}</p>
+          <div class="install-download">
+            <span class="install-item__label">{t.install.download.label}</span>
+            <div class="install-download__row">
+              <a
+                class="key"
+                href={t.install.download.href}
+                rel="noopener noreferrer"
+              >
+                {t.install.download.cta}
+              </a>
+            </div>
+            <p class="install-item__note">{t.install.download.note}</p>
+          </div>
+          <div class="install-list">
+            {t.install.methods.map((method) => (
+              <div class="install-item">
+                <span class="install-item__label">{method.label}</span>
+                <div class="cmd-chip cut--sm">
+                  <code class="cmd-chip__code">
+                    <span class="cmd-chip__prompt" aria-hidden="true">$</span>{method.command}
+                  </code>
+                  <button
+                    type="button"
+                    class="key key--compact"
+                    data-copy={method.command}
+                    aria-label={`${t.hero.copy}: ${method.label}`}
+                  >
+                    {t.hero.copy}
+                  </button>
+                </div>
+                {method.inspectLink ? (
+                  <p class="install-item__note">
+                    {method.inspectLink.before}<a href={INSTALL_SH_FRAGMENT_HREF}>{method.inspectLink.linkLabel}</a>{method.inspectLink.after}
+                  </p>
+                ) : (
+                  method.note && <p class="install-item__note">{method.note}</p>
+                )}
+              </div>
+            ))}
+          </div>
+          <p class="install-source-note">
+            {t.install.sourceNote.prefix}<a href={t.install.sourceNote.href} rel="noopener noreferrer">{t.install.sourceNote.linkLabel}</a>{t.install.sourceNote.suffix}
+          </p>
+        </div>
+
+        <div class="terminal-shot cut graphite">
+          <div class="terminal-shot__head">
+            <code>$ {t.install.terminalTitle}</code>
+          </div>
+          <pre class="terminal-shot__body"><code>{initialTerminal}</code></pre>
+        </div>
+      </div>
+
+      <div class="ref-block" id="reference">
+        <div class="head-split head-split--tight">
+          <h3>{t.install.flagsHeading}</h3>
+          <p class="ref-lead">{t.install.flagsLead}</p>
+        </div>
+        <div class="table-wrap">
+          <table class="cobalt-table">
+            <thead>
+              <tr>
+                <th scope="col">{t.install.tableHead.flag}</th>
+                <th scope="col">{t.install.tableHead.effect}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {t.install.flags.map((row, idx) => (
+                <tr class={idx === 0 ? "cobalt-table__row--wash" : ""}>
+                  <td><code>{row.flag}</code></td>
+                  <td>{row.effect}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="ref-exit">{t.install.exitCodesNote}</p>
+      </div>
+
+      <div class="honesty-grid">
+        <div>
+          <h3 class="honesty-title">{t.install.scopeHeading}</h3>
+          <dl class="scope-list">
+            {t.install.scopeItems.map((item) => (
+              <div class="scope-list__item">
+                <dt>{item.term}</dt>
+                <dd>{item.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div>
+          <h3 class="honesty-title">{t.install.relatedHeading}</h3>
+          <p class="honesty-intro">{t.install.relatedIntro}</p>
+          <ul class="related-list">
+            {t.install.relatedTools.map((tool) => (
+              <li>
+                <a href={tool.url} rel="noopener noreferrer">{tool.name}</a>
+                <span>{tool.note}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="honesty-ack">{t.install.ackText}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Statement Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-statement">{t.footer.statement}</p>
+      <div class="footer-meta">
+        <ul class="footer-links">
+          {t.footer.links.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                rel={link.external ? "noopener noreferrer" : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href={locale === "ja" ? "/" : "/ja/"}>
+              {locale === "ja" ? "English" : "日本語"}
+            </a>
+          </li>
+        </ul>
+        <p class="footer-note">{t.footer.licenseNote}</p>
+      </div>
+    </div>
+  </footer>
+
+  <script
+    type="application/json"
+    id="portal-bootstrap"
+    set:html={safeBootstrapJson}
+  ></script>
+  <script>
+    import { mountCobaltField } from "../scripts/cobalt-field";
+    import { initPortalClient } from "../scripts/workbench";
+
+    const field = document.getElementById("cobalt-field");
+    if (field instanceof HTMLCanvasElement) {
+      mountCobaltField(field);
+    }
+    initPortalClient();
+  </script>
+</BaseLayout>

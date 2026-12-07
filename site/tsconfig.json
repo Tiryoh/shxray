@@ -1,0 +1,11 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@shxray/analyze": ["../src/analyze/mod.ts"],
+      "sh-syntax": ["./node_modules/sh-syntax"]
+    }
+  },
+  "include": [".astro/types.d.ts", "src/**/*"]
+}
