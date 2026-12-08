@@ -1,5 +1,7 @@
 export { analyze } from "./analyze.ts";
 export type { AnalyzeOptions } from "./analyze.ts";
+export { escapeControls } from "./invisible.ts";
+export type { EscapeControlsOptions } from "./invisible.ts";
 export { parseLocale } from "./locale.ts";
 export type {
   AnalysisReport,

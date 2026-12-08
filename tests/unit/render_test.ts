@@ -104,6 +104,31 @@ Deno.test("json renderer is the report", async () => {
   assertEqualsReport(JSON.parse(rendered), report);
 });
 
+Deno.test("terminal output escapes BiDi, zero-width, Tag, and C1 chars and renders new side effects", async () => {
+  const script = [
+    "# \u202espoof \u200b \u{e0041} \u009b2J",
+    "python3 -c \"import subprocess; subprocess.run(['sudo', 'id'])\"",
+  ].join("\n") + "\n";
+  const report = await analyze(script, {
+    name: "bad\u202e\u{e0041}.sh",
+    locale: "en",
+  });
+  const plain = renderTerminal(report, { color: false, verbose: true });
+  const colored = renderTerminal(report, { color: true, verbose: true });
+
+  for (const out of [plain, colored]) {
+    assert(!out.includes("\u202e"));
+    assert(!out.includes("\u200b"));
+    assert(!out.includes("\u{e0041}"));
+    assert(!out.includes("\u009b"));
+  }
+  assertStringIncludes(plain, "\\u202e");
+  assertStringIncludes(plain, "\\u{e0041}");
+  assertStringIncludes(plain, "invisible-char");
+  assertStringIncludes(plain, "inline-interpreter");
+  assertStringIncludes(plain, "opaque to shell static analysis");
+});
+
 function assertEqualsReport(left: unknown, right: unknown): void {
   if (JSON.stringify(left) !== JSON.stringify(right)) {
     throw new Error("JSON renderer changed the report");
