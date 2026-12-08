@@ -4,6 +4,7 @@
     "baseUrl": ".",
     "paths": {
       "@shxray/analyze": ["../src/analyze/mod.ts"],
+      "@shxray/escape": ["../src/render/escape.ts"],
       "sh-syntax": ["./node_modules/sh-syntax"]
     }
   },

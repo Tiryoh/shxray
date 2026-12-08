@@ -132,6 +132,8 @@ export type SideEffectKind =
   | "eval"
   | "pipe-to-shell"
   | "shell-command-string"
+  | "inline-interpreter"
+  | "invisible-char"
   | "rm-recursive"
   | "package-manager"
   | "shell-rc"

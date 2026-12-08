@@ -29,6 +29,7 @@ export default defineConfig({
     resolve: {
       alias: {
         "@shxray/analyze": path.resolve(repoRoot, "src/analyze/mod.ts"),
+        "@shxray/escape": path.resolve(repoRoot, "src/render/escape.ts"),
       },
     },
     server: {

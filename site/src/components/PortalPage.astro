@@ -2,6 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { analyze } from "@shxray/analyze";
 import type { AnalysisReport, Locale } from "@shxray/analyze";
+import { escapeControls } from "@shxray/escape";
 import { INSTALL_SH_FRAGMENT_HREF, PRESETS } from "../data/presets";
 import { COPY } from "../i18n/copy";
 import { buildAiPrompt, mentionsEscalation, renderPlainTerminal, riskLabel } from "../lib/format";
@@ -490,11 +491,13 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
               <div class="wb-summary-block">
                 {first.report.summary.sentences.map((s) => (
                   <p class={`wb-summary-line${mentionsEscalation(s) ? " wb-text--danger" : ""}`}>
-                    {s}
+                    {escapeControls(s)}
                   </p>
                 ))}
               </div>
-              {first.report.flow.note && <p class="wb-flow__note">{first.report.flow.note}</p>}
+              {first.report.flow.note && (
+                <p class="wb-flow__note">{escapeControls(first.report.flow.note)}</p>
+              )}
               <ol class="wb-flow" set:html={initialFlowHtml}></ol>
             </section>
 

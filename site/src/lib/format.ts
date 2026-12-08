@@ -1,9 +1,10 @@
 import type { AnalysisReport, FlowStep, Locale } from "@shxray/analyze";
+import { escapeControls } from "@shxray/escape";
 
 const PRIVILEGE_PATTERN =
   /\b(?:With|with) (?:sudo|doas|su|pkexec)\b|\b(?:sudo|doas|pkexec)\b|\b(?:sudo|doas|su|pkexec)(?:・(?:sudo|doas|su|pkexec))*\s*で|(?<=with )su\b|\bsu(?=\s*で)/;
 const NEGATED_PRIVILEGE_PATTERN =
-  /^(?:No |sudo \/ doas \/ su \/ pkexec の使用は検出されませんでした|sudo\s+などの権限昇格は検出されませんでした|権限昇格は使|does\s+not\s+use\s+sudo)/i;
+  /^(?:No |sudo \/ doas \/ su \/ pkexec の使用は検出されませんでした|sudo\s+などの権限昇格は検出されませんでした|権限昇格は使)|\bdoes\s+not\s+use\s+(?:sudo|doas|su|pkexec)\b/i;
 
 export function mentionsEscalation(text: string): boolean {
   if (NEGATED_PRIVILEGE_PATTERN.test(text.trim())) return false;
@@ -33,13 +34,13 @@ export function renderPlainTerminal(report: AnalysisReport): string {
 
   lines.push(isJa ? "要約" : "Summary");
   for (const sentence of report.summary.sentences) {
-    lines.push(`  ${sentence}`);
+    lines.push(`  ${escapeControls(sentence)}`);
   }
 
   lines.push("");
   lines.push(isJa ? "処理の流れ" : "Flow");
   if (report.flow.note) {
-    lines.push(`  ${report.flow.note}`);
+    lines.push(`  ${escapeControls(report.flow.note)}`);
   }
   if (report.flow.steps.length === 0) {
     lines.push(isJa ? "  (該当する手順なし)" : "  (no steps)");
@@ -55,7 +56,7 @@ export function renderPlainTerminal(report: AnalysisReport): string {
     const loc = report.parse.error.line
       ? ` (line ${report.parse.error.line}:${report.parse.error.column ?? 1})`
       : "";
-    lines.push(`  ${report.parse.error.message}${loc}`);
+    lines.push(`  ${escapeControls(report.parse.error.message)}${loc}`);
   }
 
   return lines.join("\n");
@@ -68,9 +69,9 @@ function formatStep(
   out: string[],
 ): void {
   const lineTag = step.line ? ` [L${step.line}]` : "";
-  out.push(`${indent}${prefix} ${step.text}${lineTag}`);
+  out.push(`${indent}${prefix} ${escapeControls(step.text)}${lineTag}`);
   if (step.unresolved) {
-    out.push(`${indent}   (${step.unresolved})`);
+    out.push(`${indent}   (${escapeControls(step.unresolved)})`);
   }
   for (const child of step.children) {
     formatStep(child, "-", `${indent}   `, out);
@@ -209,7 +210,9 @@ export function buildAiPrompt(
     sections.push(`${isJa ? "検出項目" : "Detected facts"}:\n${details.map((d) => `- ${d}`).join("\n")}`);
   }
 
-  const full = `${header}\n\n---\n${sections.join("\n\n")}`;
+  const full = escapeControls(`${header}\n\n---\n${sections.join("\n\n")}`, {
+    preserveWhitespace: true,
+  });
   if (full.length <= maxLength) {
     return { text: truncateUnicode(full, full.length), trimmed: false };
   }
