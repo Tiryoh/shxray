@@ -104,6 +104,24 @@ Deno.test("json renderer is the report", async () => {
   assertEqualsReport(JSON.parse(rendered), report);
 });
 
+Deno.test("json renderer escapes BiDi, zero-width, Tag, and C1 chars losslessly", async () => {
+  const script = "# 日本語 👨‍👩‍👧‍👦 \u202e \u200b \u{e0041} \u009b\n";
+  const report = await analyze(script, { name: "bad\u202e.sh" });
+  const rendered = renderJson(report);
+
+  assert(!rendered.includes("\u202e"));
+  assert(!rendered.includes("\u200b"));
+  assert(!rendered.includes("\u{e0041}"));
+  assert(!rendered.includes("\u009b"));
+  assertStringIncludes(rendered, "\\u202e");
+  assertStringIncludes(rendered, "\\u200b");
+  assertStringIncludes(rendered, "\\udb40\\udc41");
+  assertStringIncludes(rendered, "\\u009b");
+  assertStringIncludes(rendered, "日本語");
+  assertStringIncludes(rendered, "👨‍👩‍👧‍👦");
+  assertEqualsReport(JSON.parse(rendered), report);
+});
+
 Deno.test("terminal output escapes BiDi, zero-width, Tag, and C1 chars and renders new side effects", async () => {
   const script = [
     "# \u202espoof \u200b \u{e0041} \u009b2J",

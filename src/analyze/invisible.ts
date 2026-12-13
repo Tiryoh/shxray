@@ -185,6 +185,58 @@ function escapeSingleCodePoint(cp: number): string {
   return `\\u{${cp.toString(16)}}`;
 }
 
+function escapeJsonCodePoint(text: string, index: number, cp: number): string {
+  if (cp <= 0xffff) {
+    return `\\u${cp.toString(16).padStart(4, "0")}`;
+  }
+  const high = text.charCodeAt(index).toString(16).padStart(4, "0");
+  const low = text.charCodeAt(index + 1).toString(16).padStart(4, "0");
+  return `\\u${high}\\u${low}`;
+}
+
+function utf8ByteLength(cp: number): number {
+  if (cp <= 0x7f) return 1;
+  if (cp <= 0x7ff) return 2;
+  if (cp <= 0xffff) return 3;
+  return 4;
+}
+
+/**
+ * Serializes a value to RFC 8259 JSON while escaping BiDi, zero-width,
+ * Unicode Tag, DEL, and C1 control characters (`\uXXXX` / UTF-16 surrogate
+ * pairs) so JSON output remains lossless under `JSON.parse()` without emitting
+ * raw spoofing characters.
+ */
+export function stringifySafeJson(value: unknown, space?: number): string {
+  const raw = JSON.stringify(value, null, space);
+  if (raw === undefined) return "";
+  let out = "";
+  for (let i = 0; i < raw.length;) {
+    const cp = raw.codePointAt(i) ?? 0;
+    const step = cp > 0xffff ? 2 : 1;
+    // JSON.stringify already escapes C0 (< 0x20) inside strings; only literal
+    // indentation whitespace (LF/space) appears outside strings.
+    if (cp === 0x000a || cp === 0x0009 || cp === 0x000d) {
+      out += raw.slice(i, i + step);
+      i += step;
+      continue;
+    }
+    const inEmojiZwj = cp === 0x200d && isEmojiZwj(raw, i);
+    const classified = classifyCodePoint(cp, {
+      atStart: false,
+      followedByLf: false,
+      inEmojiZwj,
+    });
+    if (classified !== null || (cp >= 0xd800 && cp <= 0xdfff)) {
+      out += escapeJsonCodePoint(raw, i, cp);
+    } else {
+      out += raw.slice(i, i + step);
+    }
+    i += step;
+  }
+  return out;
+}
+
 /**
  * Render untrusted source text without letting control, BiDi, zero-width,
  * or Unicode Tag characters spoof or alter terminal / HTML / AI prompt output.
@@ -376,7 +428,7 @@ export function scanInvisibleCharacters(
       }
     }
 
-    column++;
+    column += utf8ByteLength(cp);
     i += step;
   }
 

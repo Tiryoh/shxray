@@ -1,5 +1,6 @@
 import type { AnalysisReport } from "../analyze/types.ts";
+import { stringifySafeJson } from "./escape.ts";
 
 export function renderJson(report: AnalysisReport): string {
-  return JSON.stringify(report, null, 2) + "\n";
+  return stringifySafeJson(report, 2) + "\n";
 }

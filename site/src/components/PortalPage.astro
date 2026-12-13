@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { analyze } from "@shxray/analyze";
 import type { AnalysisReport, Locale } from "@shxray/analyze";
-import { escapeControls } from "@shxray/escape";
+import { escapeControls, stringifySafeJson } from "@shxray/escape";
 import { INSTALL_SH_FRAGMENT_HREF, PRESETS } from "../data/presets";
 import { COPY } from "../i18n/copy";
 import { buildAiPrompt, mentionsEscalation, renderPlainTerminal, riskLabel } from "../lib/format";
@@ -130,7 +130,7 @@ const mappingPairs = [
 ];
 
 const initialTerminal = renderPlainTerminal(first.report);
-const initialJson = JSON.stringify(first.report, null, 2);
+const initialJson = stringifySafeJson(first.report, 2);
 const initialFlowHtml = renderFlowItemsHtml(first.report.flow.steps);
 const initialDetailsHtml = renderDetailsHtml(
   first.report,
@@ -162,7 +162,7 @@ const bootstrapPayload: PortalBootstrap = {
   presets: analyzedPresets,
 };
 
-const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
+const safeBootstrapJson = stringifySafeJson(bootstrapPayload).replaceAll(
   "</script>",
   "<\\/script>",
 );
@@ -228,14 +228,14 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
           <div class="xray-stage__panes">
             <div class="xray-pane xray-pane--source">
               <div class="xray-pane__head">
-                <span id="hero-source-name">{first.filename}</span>
+                <span id="hero-source-name">{escapeControls(first.filename)}</span>
                 <span id="hero-source-variant">{first.variant}</span>
               </div>
               <ol class="xray-code" id="hero-source-lines">
                 {first.heroExcerpt.map((row) => (
                   <li class={`xray-code__line${row.hot ? " xray-code__line--hot" : ""}`}>
                     <span class="xray-code__ln">{row.ln}</span>
-                    <code class="xray-code__text">{row.text}</code>
+                    <code class="xray-code__text">{escapeControls(row.text)}</code>
                   </li>
                 ))}
               </ol>
@@ -256,7 +256,7 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
                   </span>
                 </div>
                 <p class="xray-summary">
-                  {first.report.summary.sentences[0]}
+                  {escapeControls(first.report.summary.sentences[0] ?? first.report.summary.headline)}
                 </p>
                 <ol class="xray-flow">
                   {heroFlowSteps.map((step, index) => (
@@ -268,7 +268,7 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
                       }`}
                     >
                       <span class="xray-flow__idx">{index + 1}.</span>
-                      <span class="xray-flow__text">{step.text}</span>
+                      <span class="xray-flow__text">{escapeControls(step.text)}</span>
                       {step.line && <span class="xray-flow__ln">L{step.line}</span>}
                     </li>
                   ))}
@@ -352,7 +352,7 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
               </div>
               <div class="mapping__elbow" aria-hidden="true"></div>
               <div class="mapping__cell mapping__cell--right">
-                <span class="mapping__text" data-mapping-out="text">{pair.text}</span>
+                <span class="mapping__text" data-mapping-out="text">{escapeControls(pair.text)}</span>
                 <code class="mapping__code mapping__code--json" data-mapping-out="json" hidden>{pair.json}</code>
               </div>
             </div>
@@ -439,7 +439,7 @@ const safeBootstrapJson = JSON.stringify(bootstrapPayload).replaceAll(
         <div class="wb-pane wb-pane--input">
           <div class="wb-pane__bar">
             <label for="wb-editor" class="wb-pane__filename" id="wb-active-file">
-              {first.filename}
+              {escapeControls(first.filename)}
             </label>
             <span class="wb-pane__hint">{t.workbench.dropHint}</span>
           </div>

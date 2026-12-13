@@ -1,4 +1,5 @@
 import type { AnalysisReport, Locale, ShellVariant } from "@shxray/analyze";
+import { escapeControls, stringifySafeJson } from "@shxray/escape";
 import type { AnalyzeRequest, AnalyzeResponse } from "../worker/analyze.worker";
 import { buildAiPrompt, mentionsEscalation, renderPlainTerminal, riskLabel } from "../lib/format";
 import { parseScriptFragment } from "../lib/fragment";
@@ -109,7 +110,7 @@ function initHeroTabs(bootstrap: PortalBootstrap): void {
       tab.tabIndex = selected ? 0 : -1;
     });
 
-    if (sourceNameEl) sourceNameEl.textContent = preset.filename;
+    if (sourceNameEl) sourceNameEl.textContent = escapeControls(preset.filename);
     if (sourceVariantEl) sourceVariantEl.textContent = preset.variant;
     if (platformsEl) {
       platformsEl.textContent =
@@ -381,7 +382,7 @@ function initWorkbench(bootstrap: PortalBootstrap): void {
       bootstrap.labels.noItems,
     );
 
-    jsonCode.textContent = JSON.stringify(report, null, 2);
+    jsonCode.textContent = stringifySafeJson(report, 2);
     terminalCode.textContent = renderPlainTerminal(report);
     syncAiLinks(report, loc);
 
@@ -525,7 +526,7 @@ function initWorkbench(bootstrap: PortalBootstrap): void {
   textarea.addEventListener("input", () => {
     highlightedLine = null;
     currentFilename = "pasted.sh";
-    if (activeFileEl) activeFileEl.textContent = currentFilename;
+    if (activeFileEl) activeFileEl.textContent = escapeControls(currentFilename);
     presetButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
     renderGutter();
     scheduleAnalyze(false);
@@ -548,7 +549,7 @@ function initWorkbench(bootstrap: PortalBootstrap): void {
       currentFilename = file.name || "local.sh";
       highlightedLine = null;
       textarea.value = reader.result;
-      if (activeFileEl) activeFileEl.textContent = currentFilename;
+      if (activeFileEl) activeFileEl.textContent = escapeControls(currentFilename);
       presetButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
       renderGutter();
       scheduleAnalyze(true);
@@ -581,7 +582,7 @@ function initWorkbench(bootstrap: PortalBootstrap): void {
   copyOutBtn?.addEventListener("click", async () => {
     const text =
       currentTab === "json"
-        ? JSON.stringify(currentReport, null, 2)
+        ? stringifySafeJson(currentReport, 2)
         : renderPlainTerminal(currentReport);
     try {
       await navigator.clipboard.writeText(text);
@@ -639,7 +640,7 @@ function initWorkbench(bootstrap: PortalBootstrap): void {
     }
     highlightedLine = null;
     textarea.value = payload.source;
-    if (activeFileEl) activeFileEl.textContent = currentFilename;
+    if (activeFileEl) activeFileEl.textContent = escapeControls(currentFilename);
     presetButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
     renderGutter();
     scheduleAnalyze(true);

@@ -20,6 +20,14 @@ Deno.test("detects BiDi Trojan Source controls as high risk in EN and JA", async
   assertStringIncludes(fx[0]?.detail ?? "", "U+202E (RLO)");
   assertStringIncludes(fx[0]?.detail ?? "", "U+2066 (LRI)");
 
+  // UTF-8 byte column matches SourceMap.location() after non-ASCII text.
+  const nonAscii = await analyze("# 日本語 \u202e\n", { name: "col.sh" });
+  const nonAsciiFx = nonAscii.sideEffects.find((s) =>
+    s.kind === "invisible-char"
+  );
+  // "# " (2) + "日本語" (9) + " " (1) = 12 bytes before U+202E -> 1-based byte column 13.
+  assertEquals(nonAsciiFx?.evidence.column, 13);
+
   assert(
     en.summary.sentences.some((s) =>
       s.includes("invisible or control characters") && s.includes("U+202E")

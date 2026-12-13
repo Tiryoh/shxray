@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AnalysisReport, Locale } from "@shxray/analyze";
+import { stringifySafeJson } from "@shxray/escape";
 
 import {
   buildAiPrompt,
@@ -303,6 +304,18 @@ describe("riskLabel and report-html helpers", () => {
   it("escapes HTML and invisible chars and renders recursive flow and all 8 details groups", () => {
     const escaped = escapeHtml('<script>\u202e\u{e0041}</script>');
     assert.equal(escaped, "&lt;script&gt;\\u202e\\u{e0041}&lt;/script&gt;");
+
+    const json = stringifySafeJson({
+      note: "日本語 👨‍👩‍👧‍👦 \u202e\u200b\u{e0041}\u009b",
+    }, 2);
+    assert.ok(!json.includes("\u202e"));
+    assert.ok(!json.includes("\u{e0041}"));
+    assert.ok(json.includes("\\u202e"));
+    assert.ok(json.includes("\\udb40\\udc41"));
+    assert.ok(json.includes("👨‍👩‍👧‍👦"));
+    assert.deepEqual(JSON.parse(json), {
+      note: "日本語 👨‍👩‍👧‍👦 \u202e\u200b\u{e0041}\u009b",
+    });
 
     const report = sampleReport({ locale: "en" });
     const flowHtml = renderFlowItemsHtml(report.flow.steps);
