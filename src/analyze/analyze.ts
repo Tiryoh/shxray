@@ -3,6 +3,11 @@ import { LangVariant, parse } from "sh-syntax";
 import { analyzeScriptMeta } from "./bindings.ts";
 import { extractFacts } from "./extract.ts";
 import { buildFlow, summarySentences } from "./flow.ts";
+import {
+  buildInvisibleFlowSteps,
+  invisibleSummarySentence,
+  scanInvisibleCharacters,
+} from "./invisible.ts";
 import { analysisNotes } from "./locale.ts";
 import { shebangOf, SourceMap } from "./source.ts";
 import type {
@@ -30,6 +35,7 @@ export async function analyze(
   const variant = options.variant ?? "bash";
   const locale: Locale = options.locale ?? "en";
   const source = new SourceMap(sourceText);
+  const invisible = scanInvisibleCharacters(source);
   const parsed = await parseScript(sourceText, variant);
   const meta = parsed.file ? analyzeScriptMeta(source, parsed.file) : null;
   const printerNames = new Set(
@@ -51,6 +57,13 @@ export async function analyze(
       ),
     })
     : emptyFacts();
+  if (invisible.sideEffects.length > 0) {
+    facts.sideEffects.push(...invisible.sideEffects);
+    facts.sideEffects.sort((left, right) =>
+      left.evidence.line - right.evidence.line ||
+      left.evidence.column - right.evidence.column
+    );
+  }
   const flow = parsed.file && meta
     ? buildFlow(source, parsed.file, meta, locale)
     : {
@@ -64,14 +77,19 @@ export async function analyze(
       installsDeb: false,
       bindings: new Map(),
     };
-  const summary = summarize(
-    facts,
-    parsed.ok ? summarySentences(facts, flow, locale) : [
-      locale === "ja"
-        ? "スクリプトの構文解析に失敗したため、要約を作成できませんでした。"
-        : "The script did not parse, so no install summary was built.",
-    ],
-  );
+  const invisibleSteps = buildInvisibleFlowSteps(invisible, locale);
+  if (invisibleSteps.length > 0) {
+    flow.steps = [...invisibleSteps, ...flow.steps];
+    flow.detailed = [...invisibleSteps, ...flow.detailed];
+  }
+  const sentences = parsed.ok ? summarySentences(facts, flow, locale) : [
+    locale === "ja"
+      ? "スクリプトの構文解析に失敗したため、要約を作成できませんでした。"
+      : "The script did not parse, so no install summary was built.",
+  ];
+  const invisibleSentence = invisibleSummarySentence(invisible, locale);
+  if (invisibleSentence) sentences.push(invisibleSentence);
+  const summary = summarize(facts, sentences);
   const notes = analysisNotes(locale);
   if (!parsed.ok) {
     notes.unshift(
@@ -183,6 +201,7 @@ function emptyFacts(): ReturnType<typeof extractFacts> {
     downloads: [],
     integrity: [],
     sideEffects: [],
+    inlineInterpreters: [],
   };
 }
 
@@ -204,12 +223,20 @@ function summarize(
   const other = facts.sideEffects.some((effect) =>
     effect.kind !== "pipe-to-shell" &&
     effect.kind !== "eval" &&
-    effect.kind !== "shell-command-string"
+    effect.kind !== "shell-command-string" &&
+    effect.kind !== "inline-interpreter" &&
+    effect.kind !== "invisible-char"
   );
   const parts: string[] = [];
+  if (kinds.has("invisible-char")) {
+    parts.push("contains invisible or control characters");
+  }
   if (kinds.has("pipe-to-shell")) parts.push("pipes input into a shell");
   if (kinds.has("eval")) parts.push("evaluates shell text");
   if (kinds.has("shell-command-string")) parts.push("runs a shell -c string");
+  if (kinds.has("inline-interpreter")) {
+    parts.push("runs inline interpreter code");
+  }
   if (facts.downloads.length > 0) parts.push("downloads remote files");
   if (facts.installs.length > 0) parts.push("writes install paths");
   if (escalates) parts.push("uses privilege escalation");

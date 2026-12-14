@@ -27,6 +27,12 @@ import {
   urlOperands,
 } from "./commands.ts";
 import {
+  classifyInterpreter,
+  detectInlineInterpreter,
+  formatInlineFlowStep,
+  inlineInterpreterSummarySentence,
+} from "./inline_interpreter.ts";
+import {
   buildInstallControlContext,
   controlsForDestination,
   formatInstallControls,
@@ -212,6 +218,7 @@ export function summarySentences(
     architectures: string[];
     downloads?: DownloadFact[];
     integrity?: IntegrityFact[];
+    inlineInterpreters?: string[];
   },
   observed: {
     packageManagers: string[];
@@ -255,6 +262,11 @@ export function summarySentences(
   sentences.push(
     platformSentence(facts.operatingSystems, facts.architectures, locale),
   );
+  const inlineNote = inlineInterpreterSummarySentence(
+    facts.inlineInterpreters ?? [],
+    locale,
+  );
+  if (inlineNote) sentences.push(inlineNote);
   return sentences;
 }
 
@@ -475,11 +487,12 @@ class FlowBuilder {
       .join(this.#ja ? " " : " ");
     return [...assigned, {
       text,
-      unresolved: unwrapped.command.includes("$")
-        ? (this.#ja
-          ? "コマンド名は実行時に展開されます。"
-          : "The command word is expanded when the script runs.")
-        : null,
+      unresolved: described?.unresolved ??
+        (unwrapped.command.includes("$")
+          ? (this.#ja
+            ? "コマンド名は実行時に展開されます。"
+            : "The command word is expanded when the script runs.")
+          : null),
       line,
       children: [],
       tag: described?.tag,
@@ -542,7 +555,7 @@ class FlowBuilder {
           : `Sets $${name}. ${described.text}`;
         steps.push({
           text,
-          unresolved: null,
+          unresolved: described.unresolved ?? null,
           line: this.#line(assign.start),
           children: [],
           tag,
@@ -776,11 +789,12 @@ class FlowBuilder {
     this.#budget--;
     return {
       text: described.text,
-      unresolved: this.#mode === "detailed"
-        ? (this.#ja
-          ? "引数を転送する関数へ渡されたコマンドです。"
-          : "This command is an argument of a function that forwards its arguments.")
-        : null,
+      unresolved: described.unresolved ??
+        (this.#mode === "detailed"
+          ? (this.#ja
+            ? "引数を転送する関数へ渡されたコマンドです。"
+            : "This command is an argument of a function that forwards its arguments.")
+          : null),
       line,
       children: [],
       tag: described.tag,
@@ -793,7 +807,7 @@ class FlowBuilder {
     wrappers: string[],
     rawArgs: string[] = args,
     assignedVar?: string,
-  ): { text: string; tag?: StepTag } | null {
+  ): { text: string; unresolved?: string; tag?: StepTag } | null {
     if (command === "command" || command === "type") return null;
     if (command === "") {
       const privilege = wrappers.find((wrapper) =>
@@ -857,7 +871,7 @@ class FlowBuilder {
         built.text.replace(/^([^ ]+) で/, "$1 により")
       }`
       : `With ${joinAnd(privilege, "en")}, ${lowerFirst(built.text)}`;
-    return { text, tag: built.tag };
+    return { text, unresolved: built.unresolved, tag: built.tag };
   }
 
   #sentence(
@@ -865,7 +879,7 @@ class FlowBuilder {
     args: string[],
     rawArgs: string[] = args,
     assignedVar?: string,
-  ): { text: string; tag?: StepTag } | null {
+  ): { text: string; unresolved?: string; tag?: StepTag } | null {
     if (PRINTERS.has(command)) return null;
     if (DOWNLOADERS.has(command)) {
       if (isDownloaderQuery(command, args)) return null;
@@ -1279,6 +1293,10 @@ class FlowBuilder {
         };
       }
     }
+    const inlineMatch = detectInlineInterpreter(command, args);
+    if (inlineMatch) {
+      return formatInlineFlowStep(inlineMatch, this.#locale);
+    }
     return null;
   }
 
@@ -1589,7 +1607,8 @@ class FlowBuilder {
           DOWNLOADERS.has(name) || PACKAGE_MANAGERS.has(name) ||
           PLACERS.has(name) || name === "sudo" || name === "doas" ||
           name === "pkexec" || unwrapped.wrappers.includes("sudo") ||
-          this.#meta.functions.has(name)
+          this.#meta.functions.has(name) ||
+          detectInlineInterpreter(name, unwrapped.args) !== null
         ) {
           steps.push(...this.#visitCall(stmt, cmd, stack, scope));
         }
@@ -2485,7 +2504,10 @@ function delegatedArgv(
       continue;
     }
     const base = raw.split("/").pop() ?? raw;
-    if (!KNOWN_TOOLS.has(base)) continue;
+    const isInline = classifyInterpreter(base) !== null &&
+      detectInlineInterpreter(base, args.slice(index + 1).map(unquote)) !==
+        null;
+    if (!KNOWN_TOOLS.has(base) && !isInline) continue;
     if (
       base === "fetch" &&
       args.slice(0, index).some((prev) => /(?:^|[\/_{])git\b/i.test(prev))

@@ -26,6 +26,10 @@ import {
   urlOperands,
 } from "./commands.ts";
 import {
+  detectInlineInterpreter,
+  formatInlineDetail,
+} from "./inline_interpreter.ts";
+import {
   buildInstallControlContext,
   controlsForDestination,
 } from "./install_controls.ts";
@@ -218,6 +222,7 @@ export interface ExtractedFacts {
   downloads: DownloadFact[];
   integrity: IntegrityFact[];
   sideEffects: SideEffectFact[];
+  inlineInterpreters: string[];
 }
 
 export function extractFacts(
@@ -263,6 +268,7 @@ class Collector {
   readonly #downloads: DownloadFact[] = [];
   readonly #integrity: IntegrityFact[] = [];
   readonly #sideEffects: SideEffectFact[] = [];
+  readonly #inlineInterpreters: string[] = [];
   readonly #seen = new Set<string>();
   /** Names whose first uname assignment still describes the value. */
   readonly #unameDerived = new Map<string, PlatformCategory>();
@@ -393,6 +399,7 @@ class Collector {
       downloads: this.#downloads,
       integrity: this.#integrity,
       sideEffects: this.#sideEffects,
+      inlineInterpreters: [...new Set(this.#inlineInterpreters)],
     };
   }
 
@@ -643,6 +650,32 @@ class Collector {
         detail,
         node.start,
       );
+    }
+    const inlineMatch = detectInlineInterpreter(command, args);
+    if (inlineMatch) {
+      this.#inlineInterpreters.push(inlineMatch.command);
+      this.#addSideEffect(
+        "inline-interpreter",
+        inlineMatch.severity,
+        formatInlineDetail(detail, inlineMatch),
+        node.start,
+      );
+    } else if (this.#forwarders.has(command)) {
+      const shifted = args.slice(this.#forwarders.get(command) ?? 0);
+      const forwarded = unwrapCommand(shifted);
+      const forwardedInline = detectInlineInterpreter(
+        forwarded.command,
+        forwarded.args,
+      );
+      if (forwardedInline) {
+        this.#inlineInterpreters.push(forwardedInline.command);
+        this.#addSideEffect(
+          "inline-interpreter",
+          forwardedInline.severity,
+          formatInlineDetail(detail, forwardedInline),
+          node.start,
+        );
+      }
     }
     if (command === "rm") this.#onRm(args, detail, node.start);
     if (PACKAGE_MANAGERS.has(command)) {

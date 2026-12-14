@@ -1,8 +1,9 @@
 import type { AnalysisReport, FlowStep } from "@shxray/analyze";
+import { escapeControls } from "@shxray/escape";
 import { mentionsEscalation } from "./format";
 
 export function escapeHtml(text: string): string {
-  return text
+  return escapeControls(text)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
