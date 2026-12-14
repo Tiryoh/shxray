@@ -237,3 +237,71 @@ Deno.test("locale follows LANG / LC_ALL and --lang overrides env", async () => {
   assertEquals(badLang.code, 1);
   assertStringIncludes(badLang.stderr, "unsupported language");
 });
+
+Deno.test("--web --no-browser outputs a clean fragment URL and validates flag combinations", async () => {
+  const fileRes = await runCli(["--web", "--no-browser", FIXTURE.pathname]);
+  assertEquals(fileRes.code, 0, fileRes.stderr);
+  const url = fileRes.stdout.trim();
+  assert(url.startsWith("https://shxray.tiryoh.com/#s="));
+  assertStringIncludes(url, "name=installer.sh");
+  assertStringIncludes(url, "variant=bash");
+  assert(!fileRes.stdout.includes("\u001b"));
+
+  const stdinRes = await runCli(
+    ["--web", "--no-browser", "--posix", "--lang", "ja"],
+    "echo from-stdin\n",
+    { SHXRAY_WEB_URL: "http://127.0.0.1:4321/" },
+  );
+  assertEquals(stdinRes.code, 0, stdinRes.stderr);
+  const jaUrl = stdinRes.stdout.trim();
+  assert(jaUrl.startsWith("http://127.0.0.1:4321/ja/#s="));
+  assertStringIncludes(jaUrl, "name=stdin.sh");
+  assertStringIncludes(jaUrl, "variant=posix");
+  assert(!stdinRes.stdout.includes("\u001b"));
+
+  // --copy on non-TTY does not emit raw OSC 52 and reports skip on stderr.
+  const copyNonTty = await runCli([
+    "--web",
+    "--no-browser",
+    "--copy",
+    FIXTURE.pathname,
+  ]);
+  assertEquals(copyNonTty.code, 0);
+  assert(!copyNonTty.stdout.includes("\u001b"));
+  assert(!copyNonTty.stderr.includes("\u001b"));
+  assertStringIncludes(copyNonTty.stderr, "OSC 52");
+
+  // --web without --allow-run falls back cleanly to printing the URL.
+  const fallback = await runCli(["--web", FIXTURE.pathname], undefined, {
+    DISPLAY: "",
+    WAYLAND_DISPLAY: "",
+    WSL_DISTRO_NAME: "",
+    WSL_INTEROP: "",
+  });
+  assertEquals(fallback.code, 0);
+  assertStringIncludes(fallback.stderr, "could not open browser");
+  assert(fallback.stdout.trim().startsWith("https://shxray.tiryoh.com/#s="));
+
+  // Mutually exclusive / dependent flag validation.
+  const bothJson = await runCli(["--web", "--json", FIXTURE.pathname]);
+  assertEquals(bothJson.code, 1);
+  assertStringIncludes(bothJson.stderr, "--web cannot be combined with --json");
+
+  const noBrowserAlone = await runCli(["--no-browser", FIXTURE.pathname]);
+  assertEquals(noBrowserAlone.code, 1);
+  assertStringIncludes(noBrowserAlone.stderr, "--no-browser requires --web");
+
+  const copyAlone = await runCli(["--copy", FIXTURE.pathname]);
+  assertEquals(copyAlone.code, 1);
+  assertStringIncludes(copyAlone.stderr, "--copy requires --web");
+
+  const badBase = await runCli(
+    ["--web", "--no-browser", FIXTURE.pathname],
+    undefined,
+    {
+      SHXRAY_WEB_URL: "javascript:alert(1)",
+    },
+  );
+  assertEquals(badBase.code, 1);
+  assertStringIncludes(badBase.stderr, "SHXRAY_WEB_URL");
+});

@@ -12,6 +12,7 @@ Deno.test("deno compile embeds sh-syntax and the binary analyzes a script", asyn
         "compile",
         "--allow-read",
         "--allow-env",
+        "--allow-run=/usr/bin/open,/usr/bin/xdg-open,/usr/local/bin/xdg-open,/run/current-system/sw/bin/xdg-open,/usr/bin/wslview,/usr/local/bin/wslview",
         "--output",
         binary,
         CLI.pathname,
@@ -39,6 +40,7 @@ Deno.test("deno compile embeds sh-syntax and the binary analyzes a script", asyn
       stderr: "piped",
     }).output();
     assertEquals(run.code, 0, new TextDecoder().decode(run.stderr));
+    assertEquals(new TextDecoder().decode(run.stderr), "");
     const report = JSON.parse(new TextDecoder().decode(run.stdout));
     assertEquals(report.parse.ok, true);
     assertEquals(report.platforms.operatingSystems, [
@@ -47,6 +49,17 @@ Deno.test("deno compile embeds sh-syntax and the binary analyzes a script", asyn
       "linux",
     ]);
     assertEquals(report.summary.risk, "high");
+
+    const webRun = await new Deno.Command(binary, {
+      args: ["--web", "--no-browser", FIXTURE.pathname],
+      cwd: "/tmp",
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    assertEquals(webRun.code, 0, new TextDecoder().decode(webRun.stderr));
+    const webUrl = new TextDecoder().decode(webRun.stdout).trim();
+    assert(webUrl.startsWith("https://shxray.tiryoh.com/#s="));
+    assert(webUrl.includes("name=installer.sh"));
   } finally {
     await Deno.remove(directory, { recursive: true });
   }

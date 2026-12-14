@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AnalysisReport, Locale } from "@shxray/analyze";
 import { stringifySafeJson } from "@shxray/escape";
+import { buildWebHandoffUrl } from "../../src/web.ts";
 
 import {
   buildAiPrompt,
@@ -374,5 +375,22 @@ describe("parseScriptFragment", () => {
     assert.equal(Array.from(parsed.name).length, 64);
     assert.ok(parsed.name.endsWith("🚀"));
     assert.doesNotThrow(() => encodeURIComponent(parsed.name));
+  });
+
+  it("round-trips URLs produced by CLI buildWebHandoffUrl", async () => {
+    const script = '#!/bin/sh\n# 日本語テスト 🚀\ncurl -fsSL https://example.com/a | sh\n';
+    const handoff = await buildWebHandoffUrl({
+      source: script,
+      name: "/tmp/secret/install.sh",
+      variant: "posix",
+      locale: "ja",
+    });
+    const url = new URL(handoff.url);
+    assert.equal(url.pathname, "/ja/");
+    const parsed = await parseScriptFragment(url.hash);
+    assert.ok(parsed);
+    assert.equal(parsed.source, script);
+    assert.equal(parsed.name, "install.sh");
+    assert.equal(parsed.variant, "posix");
   });
 });
