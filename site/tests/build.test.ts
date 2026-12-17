@@ -86,6 +86,9 @@ describe("static build output (site/dist)", () => {
     assert.ok(jaHtml.includes("ダウンロード"), "JA page should include JA Details headings");
 
     for (const [label, html] of [["index.html", enHtml], ["ja/index.html", jaHtml]] as const) {
+      for (const flag of ["--web", "--no-browser", "--copy", "--no-color"]) {
+        assert.ok(html.includes(flag), `${label} missing CLI flag: ${flag}`);
+      }
       const match = html.match(
         /<script type="application\/json" id="portal-bootstrap">([\s\S]*?)<\/script>/,
       );

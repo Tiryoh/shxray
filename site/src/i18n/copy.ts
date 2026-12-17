@@ -271,9 +271,27 @@ export const COPY: Record<Locale, PortalCopy> = {
       flags: [
         { flag: "--json", effect: "Print the versioned AnalysisReport (version 1) as JSON." },
         { flag: "--verbose", effect: "Append the detailed branch tree and per-category facts." },
+        {
+          flag: "--web",
+          effect:
+            "Compress the script into a #s= URL fragment and open it in this workbench (macOS/Linux; never sent to a server).",
+        },
+        {
+          flag: "--no-browser",
+          effect:
+            "With --web, print the URL instead of launching a browser (OSC 8 link on TTY; raw URL on pipes or --plain).",
+        },
+        {
+          flag: "--copy",
+          effect: "With --web, copy the URL to the clipboard via OSC 52 on an interactive TTY.",
+        },
         { flag: "--lang <en|ja>", effect: "Choose English or Japanese prose output." },
         { flag: "--posix", effect: "Parse input as POSIX sh instead of Bash." },
-        { flag: "--plain", effect: "Disable ANSI color (also automatic when stdout is piped)." },
+        {
+          flag: "--plain, --no-color",
+          effect:
+            "Disable ANSI color and terminal escape sequences (also automatic when piped or NO_COLOR is set).",
+        },
       ],
       exitCodesNote:
         "Exit codes: 0 analysis finished, 1 usage or I/O error, 2 syntax error (prints report with parse.ok false).",
@@ -465,9 +483,27 @@ export const COPY: Record<Locale, PortalCopy> = {
       flags: [
         { flag: "--json", effect: "解析結果（AnalysisReport v1）を JSON で出力します。" },
         { flag: "--verbose", effect: "詳細な分岐ツリーと項目ごとの一覧をあわせて表示します。" },
+        {
+          flag: "--web",
+          effect:
+            "スクリプトを #s= URL フラグメントに圧縮してこのブラウザ版で開きます（macOS / Linux、サーバーへは送信しません）。",
+        },
+        {
+          flag: "--no-browser",
+          effect:
+            "--web と併用し、ブラウザを起動せず URL を出力します（TTY では OSC 8 リンク、パイプや --plain では生 URL）。",
+        },
+        {
+          flag: "--copy",
+          effect: "--web と併用し、対話端末から OSC 52 で URL をクリップボードへコピーします。",
+        },
         { flag: "--lang <en|ja>", effect: "出力の言語を日本語か英語に切り替えます。" },
         { flag: "--posix", effect: "Bash の代わりに POSIX sh として読み取ります。" },
-        { flag: "--plain", effect: "色付けをオフにします（パイプ接続時は自動オフ）。" },
+        {
+          flag: "--plain, --no-color",
+          effect:
+            "色付けや端末エスケープをオフにします（パイプ接続時や NO_COLOR 設定時は自動オフ）。",
+        },
       ],
       exitCodesNote:
         "終了コード: 0 解析完了、1 使い方・読み込みエラー、2 構文エラー（parse.ok: false で結果を出力）。",
