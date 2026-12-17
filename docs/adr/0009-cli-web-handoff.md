@@ -34,17 +34,15 @@ CLI に `--web`、`--no-browser`、`--copy` の 3 オプションを追加する
   - 端末側の OSC 52 ペイロード上限（多くの端末・tmux で約 74 KiB〜100 KiB）を考慮し、base64 エンコード後が 72 KiB（73,728 文字）を超える場合は OSC 52 送出をスキップして stderr に案内を出す。
 - **サイズ上限とエラー処理**:
   - 受け口の上限（展開前 `s` 最大 65,536 文字、展開後最大 256 KiB）を超過する場合は URL を生成せず、ローカルの `.sh` ファイル読み込みを案内するエラーを stderr に出して終了コード `1` で終了する。
-  - Windows 環境でブラウザ起動を行う場合はコマンドライン引数長制限（約 32 KiB）を考慮し、URL 全体が 30,000 文字を超える場合は自動起動を行わずフォールバック出力に切り替える。
 - **オプションの検証・排他**:
   - `--web` と `--json` は出力モードが異なるため併用不可とし、usage エラー（終了コード `1`）を返す。
   - `--no-browser` および `--copy` は `--web` なしでは使用不可とし、usage エラー（終了コード `1`）を返す。
 - **ブラウザ起動の安全性と権限設計**:
-  - ブラウザ起動は `Deno.Command` へ引数配列を直接渡して行い、シェル（`sh -c` や Windows の `cmd /c start`）は一切経由しない。これにより、URL 内の `&name=...` 等がコマンド区切りとして解釈されるインジェクション経路を構造的に防ぐ。
-    - macOS (`darwin`): `open <url>`
-    - Linux (`linux`): `xdg-open <url>`（WSL 環境または `xdg-open` 不在時は `wslview <url>` を試行）
-    - Windows (`windows`): `rundll32 url.dll,FileProtocolHandler <url>`
-  - `deno.json` の `compile` タスクおよび `.github/workflows/release.yml` の `deno compile` に付与する実行権限は、ランチャーバイナリの**絶対パス**（macOS: `/usr/bin/open`、Linux: `/usr/bin/xdg-open`, `/usr/local/bin/xdg-open`, `/run/current-system/sw/bin/xdg-open`, `/usr/bin/wslview`, `/usr/local/bin/wslview`）に厳格限定する（無制限の `--allow-run` は付与しない）。絶対パス指定にすることで `$PATH` ハイジャックを防ぎ、未導入コマンドに対する Deno 起動時の `Info Failed to resolve ...` 警告が stderr に漏れるのも防ぐ。
-  - SSH 環境や `DISPLAY` / `WAYLAND_DISPLAY` 不在・ランチャー不在・実行権限未付与などでブラウザを起動できなかった場合は、クラッシュさせず stderr に理由を出したうえで `--no-browser` と同じ形式で URL（TTY なら OSC 8 リンク、非 TTY / `--plain` なら生 URL）を出力して終了コード `0` でフォールバックする。
+  - ブラウザ起動は対応対象である macOS / Linux を対象とし、`Deno.Command` へ引数配列を直接渡して行い、シェル（`sh -c` 等）は一切経由しない。これにより、URL 内の `&name=...` 等がコマンド区切りとして解釈されるインジェクション経路を構造的に防ぐ。
+    - macOS (`darwin`): `/usr/bin/open <url>`
+    - Linux (`linux`): `/usr/bin/xdg-open`（および `/usr/local/bin/xdg-open`, `/run/current-system/sw/bin/xdg-open`。WSL 環境または `xdg-open` 不在時は `/usr/bin/wslview`, `/usr/local/bin/wslview` を試行）
+  - ランチャーの起動候補・`deno.json` の `compile` タスク・`.github/workflows/release.yml` の `deno compile` に付与する実行権限はすべて上記の**絶対パスのみ**に厳格限定する（無制限の `--allow-run` および `$PATH` 経由の bare name フォールバックは設けない）。これにより `$PATH` ハイジャックを防ぎ、未導入コマンドに対する Deno 起動時の `Info Failed to resolve ...` 警告が stderr に漏れるのも防ぐ。
+  - SSH 環境や `DISPLAY` / `WAYLAND_DISPLAY` 不在・ランチャー不在・非対応 OS・実行権限未付与などでブラウザを起動できなかった場合は、クラッシュさせず stderr に理由を出したうえで `--no-browser` と同じ形式で URL（TTY なら OSC 8 リンク、非 TTY / `--plain` なら生 URL）を出力して終了コード `0` でフォールバックする。
 - **プライバシー上の注意の明記**:
   - `#` 以降のフラグメントは HTTP サーバーへ送信されない一方、ブラウザ起動時のローカルプロセス引数には一時的に渡る。機密情報を含むスクリプトへの配慮として、この性質を `--help` に記載する。
 
@@ -53,8 +51,7 @@ CLI に `--web`、`--no-browser`、`--copy` の 3 オプションを追加する
 - **OSC 52 を既定 ON＋`--no-clipboard` で無効化する案**: SSH 作業では便利だが、ユーザーが予期せず既存のクリップボード内容を上書きされるリスクがあるため、明示的なオプトイン（`--copy`）を採用した。
 - **OSC 8 のラベルに長い URL 文字列そのものを出す案**: 圧縮済み URL は数千〜数万文字に及ぶため端末の表示領域を大きく圧迫する。TTY では短いクリック可能ラベルとし、生 URL が必要な場合は `--plain` またはパイプで取得できる設計とした。
 - **`--web` 実行時にターミナル要約も同時に出力する案**: `--web` は `--json` と並ぶ出力モード切替として責務を絞る方が一貫性があり、`--web --no-browser` の出力をパイプで受け取る用途とも衝突しないため不採用。
-- **Windows で `cmd /c start "" <url>` を使う案**: URL フラグメント中の `&` が `cmd.exe` のコマンド連結演算子として解釈される危険があるため不採用。
-- **無制限の `--allow-run` を配布バイナリに付与する案**: 「入力スクリプトを一切実行しない」安全性の保証を弱めるため不採用とし、ランチャー 4 コマンドに限定した。
+- **無制限の `--allow-run` や bare name フォールバックを許す案**: 「入力スクリプトを一切実行しない」安全性の保証および `$PATH` ハイジャック耐性を弱めるため不採用とし、信頼できる絶対パスのみに限定した。
 
 ## Consequences
 

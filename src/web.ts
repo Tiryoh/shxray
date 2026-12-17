@@ -5,7 +5,6 @@ export const DEFAULT_WEB_URL = "https://shxray.tiryoh.com";
 export const MAX_WEB_SOURCE_BYTES = 256 * 1024;
 export const MAX_WEB_ENCODED_CHARS = 65_536;
 export const MAX_OSC52_BASE64_CHARS = 73_728;
-export const MAX_WINDOWS_CMD_URL_CHARS = 30_000;
 
 export interface BuildWebUrlOptions {
   source: string;
@@ -188,10 +187,7 @@ export async function openInBrowser(url: string): Promise<OpenBrowserResult> {
   let candidates: Array<{ cmd: string; args: string[] }>;
 
   if (os === "darwin") {
-    candidates = [
-      { cmd: "/usr/bin/open", args: [url] },
-      { cmd: "open", args: [url] },
-    ];
+    candidates = [{ cmd: "/usr/bin/open", args: [url] }];
   } else if (os === "linux") {
     const isWsl = Boolean(
       readEnvIfAllowed("WSL_DISTRO_NAME") || readEnvIfAllowed("WSL_INTEROP"),
@@ -208,32 +204,15 @@ export async function openInBrowser(url: string): Promise<OpenBrowserResult> {
     const wslCandidates = [
       { cmd: "/usr/bin/wslview", args: [url] },
       { cmd: "/usr/local/bin/wslview", args: [url] },
-      { cmd: "wslview", args: [url] },
     ];
     const xdgCandidates = [
       { cmd: "/usr/bin/xdg-open", args: [url] },
       { cmd: "/usr/local/bin/xdg-open", args: [url] },
       { cmd: "/run/current-system/sw/bin/xdg-open", args: [url] },
-      { cmd: "xdg-open", args: [url] },
     ];
     candidates = isWsl
       ? [...wslCandidates, ...xdgCandidates]
       : [...xdgCandidates, ...wslCandidates];
-  } else if (os === "windows") {
-    if (url.length > MAX_WINDOWS_CMD_URL_CHARS) {
-      return {
-        opened: false,
-        reason:
-          `URL length (${url.length}) exceeds Windows command-line limit (${MAX_WINDOWS_CMD_URL_CHARS})`,
-      };
-    }
-    candidates = [
-      {
-        cmd: "C:\\Windows\\System32\\rundll32.exe",
-        args: ["url.dll,FileProtocolHandler", url],
-      },
-      { cmd: "rundll32", args: ["url.dll,FileProtocolHandler", url] },
-    ];
   } else {
     return { opened: false, reason: `unsupported OS: ${os}` };
   }
