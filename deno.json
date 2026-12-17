@@ -7,14 +7,14 @@
     "./analyze": "./src/analyze/mod.ts"
   },
   "tasks": {
-    "check": "deno check src/main.ts tests/unit/analyze_test.ts tests/unit/invisible_test.ts tests/unit/inline_interpreter_test.ts tests/unit/render_test.ts tests/unit/architecture_test.ts tests/unit/install_script_test.ts tests/e2e/cli_test.ts tests/e2e/compile_test.ts",
+    "check": "deno check src/main.ts tests/unit/analyze_test.ts tests/unit/invisible_test.ts tests/unit/inline_interpreter_test.ts tests/unit/render_test.ts tests/unit/web_test.ts tests/unit/architecture_test.ts tests/unit/install_script_test.ts tests/e2e/cli_test.ts tests/e2e/compile_test.ts",
     "lint": "deno lint",
     "fmt": "deno fmt",
     "fmt:check": "deno fmt --check",
     "test": "deno test --allow-read --allow-run --allow-write",
     "test:unit": "deno test --allow-read tests/unit",
     "test:e2e": "deno test --allow-read --allow-run --allow-write tests/e2e",
-    "compile": "deno compile --allow-read --allow-env --output dist/shxray src/main.ts",
+    "compile": "deno compile --allow-read --allow-env --allow-run=/usr/bin/open,/usr/bin/xdg-open,/usr/local/bin/xdg-open,/run/current-system/sw/bin/xdg-open,/usr/bin/wslview,/usr/local/bin/wslview --output dist/shxray src/main.ts",
     "compile:smoke": "deno task compile && ./dist/shxray --json tests/fixtures/installer.sh"
   },
   "imports": {

@@ -5,6 +5,13 @@ import { escapeControls } from "./render/escape.ts";
 import { renderJson } from "./render/json.ts";
 import { renderTerminal } from "./render/terminal.ts";
 import { VERSION } from "./version.ts";
+import {
+  buildWebHandoffUrl,
+  formatOsc52Copy,
+  formatOsc8Hyperlink,
+  formatWebLinkLabel,
+  openInBrowser,
+} from "./web.ts";
 
 const HELP = `shxray — inspect a shell installer without executing it
 
@@ -15,8 +22,11 @@ Usage:
 Options:
   --json          Print the versioned analysis report as JSON
   --verbose       After the summary and flow, print detailed flow and category details
+  --web           Compress the script into a #s= URL fragment and open it in the browser
+  --no-browser    With --web, print the URL instead of opening the browser (OSC 8 on TTY)
+  --copy          With --web, copy the URL to the clipboard via OSC 52 on a TTY
   --lang <en|ja>  Output language (default: from LC_ALL, LC_MESSAGES, or LANG)
-  --plain         Plain text, without color
+  --plain         Plain text, without color or terminal escape sequences
   --no-color      Same as --plain
   --posix         Parse as POSIX sh (default: bash)
   --bash          Parse as bash (default)
@@ -25,6 +35,8 @@ Options:
 
 The script is never executed. With no file, shxray reads stdin.
 If stdin is a terminal, pass a file path instead.
+With --web, the #s= fragment is not sent to the server, but is passed as a
+local browser-launch argument. Override the host with SHXRAY_WEB_URL.
 
 Exit codes:
   0  analysis finished
@@ -35,6 +47,9 @@ Exit codes:
 interface Flags {
   json: boolean;
   verbose: boolean;
+  web: boolean;
+  noBrowser: boolean;
+  copy: boolean;
   plain: boolean;
   variant: ShellVariant;
   lang: Locale | undefined;
@@ -65,6 +80,17 @@ export async function main(argv: string[] = Deno.args): Promise<void> {
     Deno.exit(0);
   }
 
+  if (
+    (flags.file === undefined || flags.file === "-") &&
+    Deno.stdin.isTerminal()
+  ) {
+    console.error(
+      "shxray: no script on stdin. Pass a file or pipe a script.\n",
+    );
+    console.error(HELP);
+    Deno.exit(1);
+  }
+
   let source: string;
   let name: string;
   try {
@@ -78,6 +104,19 @@ export async function main(argv: string[] = Deno.args): Promise<void> {
   }
 
   const locale = resolveLocale(flags.lang);
+  if (flags.web) {
+    await runWebHandoff({
+      source,
+      name,
+      variant: flags.variant,
+      locale,
+      noBrowser: flags.noBrowser,
+      copy: flags.copy,
+      plain: flags.plain,
+    });
+    return;
+  }
+
   const report = await analyze(source, {
     name,
     variant: flags.variant,
@@ -105,6 +144,9 @@ function parseArgs(argv: string[]): Flags {
   const flags: Flags = {
     json: false,
     verbose: false,
+    web: false,
+    noBrowser: false,
+    copy: false,
     plain: false,
     variant: "bash",
     lang: undefined,
@@ -121,6 +163,9 @@ function parseArgs(argv: string[]): Flags {
     }
     if (arg === "--json") flags.json = true;
     else if (arg === "--verbose") flags.verbose = true;
+    else if (arg === "--web") flags.web = true;
+    else if (arg === "--no-browser") flags.noBrowser = true;
+    else if (arg === "--copy") flags.copy = true;
     else if (arg === "--plain" || arg === "--no-color") flags.plain = true;
     else if (arg === "--posix") flags.variant = "posix";
     else if (arg === "--bash") flags.variant = "bash";
@@ -134,6 +179,15 @@ function parseArgs(argv: string[]): Flags {
     else if (arg === "-") rest.push(arg);
     else if (arg.startsWith("-")) throw new Error(`unknown option: ${arg}`);
     else rest.push(arg);
+  }
+  if (flags.web && flags.json) {
+    throw new Error("--web cannot be combined with --json");
+  }
+  if (flags.noBrowser && !flags.web) {
+    throw new Error("--no-browser requires --web");
+  }
+  if (flags.copy && !flags.web) {
+    throw new Error("--copy requires --web");
   }
   if (rest.length > 1) throw new Error("too many file arguments");
   flags.file = rest[0];
@@ -174,9 +228,7 @@ async function readInput(
 ): Promise<{ source: string; name: string }> {
   if (file === undefined || file === "-") {
     if (Deno.stdin.isTerminal()) {
-      throw new Error(
-        "no script on stdin. Pass a file or pipe a script.\n\n" + HELP,
-      );
+      throw new Error("no script on stdin. Pass a file or pipe a script.");
     }
     const source = await new Response(Deno.stdin.readable).text();
     return { source, name: "<stdin>" };
@@ -190,10 +242,103 @@ async function readInput(
   }
 }
 
+function readOptionalEnv(key: string): string | undefined {
+  const permission = Deno.permissions.querySync({ name: "env", variable: key });
+  if (permission.state !== "granted") return undefined;
+  return Deno.env.get(key);
+}
+
+function noColorSet(): boolean {
+  const noColor = readOptionalEnv("NO_COLOR");
+  return noColor !== undefined && noColor.length > 0;
+}
+
 function colorEnabled(plain: boolean): boolean {
   if (plain || !Deno.stdout.isTerminal()) return false;
-  const permission = Deno.permissions.querySync({ name: "env" });
-  if (permission.state !== "granted") return true;
-  const noColor = Deno.env.get("NO_COLOR");
-  return noColor === undefined || noColor.length === 0;
+  return !noColorSet();
+}
+
+async function runWebHandoff(options: {
+  source: string;
+  name: string;
+  variant: ShellVariant;
+  locale: Locale;
+  noBrowser: boolean;
+  copy: boolean;
+  plain: boolean;
+}): Promise<void> {
+  const baseUrl = readOptionalEnv("SHXRAY_WEB_URL");
+  let handoff;
+  try {
+    handoff = await buildWebHandoffUrl({
+      source: options.source,
+      name: options.name,
+      variant: options.variant,
+      locale: options.locale,
+      baseUrl,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown error";
+    console.error(`shxray: ${escapeControls(message)}`);
+    Deno.exit(1);
+  }
+
+  const encoder = new TextEncoder();
+  const richStdout = colorEnabled(options.plain);
+
+  if (options.copy) {
+    const ttyTarget = !options.plain && !noColorSet()
+      ? (Deno.stderr.isTerminal()
+        ? Deno.stderr
+        : Deno.stdout.isTerminal()
+        ? Deno.stdout
+        : null)
+      : null;
+    if (!ttyTarget) {
+      console.error(
+        options.locale === "ja"
+          ? "shxray: --copy (OSC 52) は --plain / NO_COLOR なしの対話端末でのみ有効です。"
+          : "shxray: --copy (OSC 52) skipped (requires an interactive terminal without --plain or NO_COLOR).",
+      );
+    } else {
+      const osc52 = formatOsc52Copy(handoff.url);
+      if (osc52.ok) {
+        await ttyTarget.write(encoder.encode(osc52.sequence));
+        console.error(
+          options.locale === "ja"
+            ? "shxray: URL を OSC 52 でクリップボードに送信しました。"
+            : "shxray: copied URL to clipboard via OSC 52.",
+        );
+      } else {
+        console.error(
+          options.locale === "ja"
+            ? `shxray: URL が OSC 52 の上限を超えているためクリップボードへのコピーを省略しました（${osc52.base64Chars} 文字）。`
+            : `shxray: URL exceeds OSC 52 clipboard limit (${osc52.base64Chars} base64 chars); skipped clipboard copy.`,
+        );
+      }
+    }
+  }
+
+  const printUrl = async () => {
+    const line = richStdout
+      ? formatOsc8Hyperlink(
+        handoff.url,
+        formatWebLinkLabel(handoff.displayName, handoff.host, options.locale),
+      )
+      : handoff.url;
+    await Deno.stdout.write(encoder.encode(`${line}\n`));
+  };
+
+  if (options.noBrowser) {
+    await printUrl();
+    return;
+  }
+
+  const launched = await openInBrowser(handoff.url);
+  if (!launched.opened) {
+    console.error(
+      `shxray: could not open browser (${escapeControls(launched.reason)})`,
+    );
+    await printUrl();
+  }
 }

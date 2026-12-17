@@ -25,18 +25,22 @@ jobs:
           - os: linux
             arch: x86_64
             deno_target: x86_64-unknown-linux-gnu
+            allow_run: /usr/bin/xdg-open,/usr/local/bin/xdg-open,/run/current-system/sw/bin/xdg-open,/usr/bin/wslview,/usr/local/bin/wslview
             smoke_test: true
           - os: linux
             arch: aarch64
             deno_target: aarch64-unknown-linux-gnu
+            allow_run: /usr/bin/xdg-open,/usr/local/bin/xdg-open,/run/current-system/sw/bin/xdg-open,/usr/bin/wslview,/usr/local/bin/wslview
             smoke_test: false
           - os: darwin
             arch: x86_64
             deno_target: x86_64-apple-darwin
+            allow_run: /usr/bin/open
             smoke_test: false
           - os: darwin
             arch: aarch64
             deno_target: aarch64-apple-darwin
+            allow_run: /usr/bin/open
             smoke_test: false
     steps:
       - name: Checkout release tag
@@ -52,6 +56,7 @@ jobs:
       - name: Compile standalone binary
         env:
           DENO_TARGET: ${{ matrix.deno_target }}
+          ALLOW_RUN: ${{ matrix.allow_run }}
           ASSET_OS: ${{ matrix.os }}
           ASSET_ARCH: ${{ matrix.arch }}
         run: |
@@ -59,6 +64,7 @@ jobs:
           deno compile \
             --allow-read \
             --allow-env \
+            --allow-run="$ALLOW_RUN" \
             --target "$DENO_TARGET" \
             --output release-stage/shxray \
             src/main.ts
@@ -76,6 +82,7 @@ jobs:
           ./smoke-tmp/shxray --version
           ./smoke-tmp/shxray --json tests/fixtures/installer.sh > /dev/null
           ./smoke-tmp/shxray --posix --json install.sh > /dev/null
+          ./smoke-tmp/shxray --web --no-browser tests/fixtures/installer.sh > /dev/null
 
       - name: Upload archive artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -19,6 +19,8 @@ cat install.sh | shxray
 shxray path/to/install.sh
 shxray --json path/to/install.sh
 shxray --verbose path/to/install.sh
+shxray --web path/to/install.sh
+shxray --web --no-browser --copy path/to/install.sh
 ```
 
 With no file argument, `shxray` reads stdin. If stdin is a terminal, it prints
@@ -59,6 +61,9 @@ deno task compile
 | --- | --- |
 | `--json` | Print the versioned analysis report as JSON |
 | `--verbose` | After the summary and flow, print the detailed flow and per-category details |
+| `--web` | Compress the script into a `#s=` URL fragment and open it in the browser workbench (`shxray.tiryoh.com`; override host with `SHXRAY_WEB_URL`) |
+| `--no-browser` | With `--web`, print the URL instead of launching the browser (OSC 8 hyperlink on TTY; raw URL on pipes / `--plain` / `NO_COLOR`) |
+| `--copy` | With `--web`, copy the generated URL to the clipboard via OSC 52 on an interactive TTY |
 | `--lang <en\|ja>` | Output language (`en` or `ja`). Defaults to `LC_ALL`, `LC_MESSAGES`, or `LANG` (`ja*` selects Japanese, otherwise English) |
 | `--plain`, `--no-color` | Plain text. Also implied when stdout is not a terminal, or when `NO_COLOR` is set to a non-empty value |
 | `--bash` | Parse as Bash (default) |
