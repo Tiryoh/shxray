@@ -1,0 +1,418 @@
+{
+  "entities": {
+    "constraint.cli_minimal_runtime_permissions": {
+      "verifier_files": {
+        ".github/workflows/release.yml": {
+          "content_hash": "5a4e3671c4b4ed4b2cd2e37d4ff02dc8ec91e8ce97f90aafb04548f41fdaf3fe"
+        },
+        "deno.json": {
+          "content_hash": "20376b20e3ca44b9565c63ed34b97d7cb7da76c76dce09d69122263a0d7f44c0"
+        }
+      },
+      "verifier_symbols": {
+        "tests::e2e::compile_test::deno_compile_embeds_sh_syntax_and_the_binary_analyzes_a_script": {
+          "file": "tests/e2e/compile_test.ts",
+          "body_hash": "b7d830be05377ffc9c200c3341e2cafd059fb5cbb78ec71e094734d864b1d652"
+        }
+      }
+    },
+    "constraint.offline_fixture_verification": {
+      "verifier_symbols": {
+        "tests::e2e::cli_test::local_installer_fixtures_are_summarized_without_the_network": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "783d5805b1dcb6a5da1841146a25cd69af2e765e58f81629d5ca8d3029303ee5"
+        },
+        "tests::unit::architecture_test::tooling_does_not_download_the_installer_fixtures": {
+          "file": "tests/unit/architecture_test.ts",
+          "body_hash": "3c1e16bd4fa8b87438c23c0d318ec93c0d9f75c841c7953985dc8109eb240d43"
+        }
+      }
+    },
+    "constraint.pinned_sh_syntax_version": {
+      "verifier_files": {
+        "deno.json": {
+          "content_hash": "20376b20e3ca44b9565c63ed34b97d7cb7da76c76dce09d69122263a0d7f44c0"
+        },
+        "site/package.json": {
+          "content_hash": "17beaa73b3595a616a82131fdec6be55571bbc804c150eb226c87c8d30f2f6f3"
+        }
+      },
+      "verifier_symbols": {
+        "tests::e2e::compile_test::deno_compile_embeds_sh_syntax_and_the_binary_analyzes_a_script": {
+          "file": "tests/e2e/compile_test.ts",
+          "body_hash": "b7d830be05377ffc9c200c3341e2cafd059fb5cbb78ec71e094734d864b1d652"
+        }
+      }
+    },
+    "constraint.portal_client_only_csp_and_no_url_fetch": {
+      "verifier_files": {
+        "site/astro.config.mjs": {
+          "content_hash": "ee32b518557a5ff544e78116c481ea5b146e2cd0ebb9b42507e7c474fe77eefc"
+        },
+        "site/public/_headers": {
+          "content_hash": "d382e1fdb70c55cf8fd7c1b4a1dc8d0f2760170e6dab83c3642cfba06da633b6"
+        }
+      },
+      "verifier_symbols": {
+        "site::tests::build.test::static_build_output_site_dist::contains_no_external_cdn_font_or_asset_references_in_generated_html": {
+          "file": "site/tests/build.test.ts",
+          "body_hash": "849cc25f0b934e95e1c7703f09cadbf872cdc1a85e877e0e6ef92b6053bb1c1e"
+        },
+        "site::tests::build.test::static_build_output_site_dist::includes_strict_csp_headers_in_dist_headers": {
+          "file": "site/tests/build.test.ts",
+          "body_hash": "15d3c4498ea5add9da2971313af43cd8d90a3aad8292f3be8234fbf4fcea0497"
+        }
+      }
+    },
+    "constraint.portal_fragment_bounds": {
+      "verifier_symbols": {
+        "site::tests::format.test::parsescriptfragment::decodes_deflate_raw_fragment_and_sanitizes_filename_by_code_points": {
+          "file": "site/tests/format.test.ts",
+          "body_hash": "c4d7f61bb5aa0c33c734090c06423af6a01545cf62e4c2b5c9ea8dd6bd234b61"
+        },
+        "site::tests::format.test::parsescriptfragment::round_trips_urls_produced_by_cli_buildwebhandoffurl": {
+          "file": "site/tests/format.test.ts",
+          "body_hash": "164711199518dc6c2819d4d03101c0d58b107971d169de8efcc7c94e5db824f8"
+        },
+        "tests::unit::web_test::buildwebhandoffurl_rejects_scripts_exceeding_size_limits": {
+          "file": "tests/unit/web_test.ts",
+          "body_hash": "71a799d8e0337829231548fb85f403e7ae644b300f09efd1775a04470b0f08e9"
+        }
+      }
+    },
+    "constraint.report_v1_additive_compatibility": {
+      "verifier_symbols": {
+        "tests::e2e::cli_test::file_argument_json_reports_installer_facts": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "6fcd4b691bb2ab6ebe59888eeaa93d2ba183e4e0270cfd9fef2d273b1b27723a"
+        },
+        "tests::unit::render_test::json_renderer_is_the_report": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "f0c1f399c5177e47fae117c5bb90b2d9a87219f49dbd00237aed628b084314e8"
+        }
+      }
+    },
+    "invariant.analyzer_runtime_purity": {
+      "verifier_symbols": {
+        "tests::unit::architecture_test::analyzer_modules_do_not_touch_the_deno_runtime": {
+          "file": "tests/unit/architecture_test.ts",
+          "body_hash": "d5d87af7adabc47ce5b5871946248ce58183307204872f0847c1928510bed50f"
+        }
+      }
+    },
+    "invariant.invisible_char_detection_and_escaping": {
+      "verifier_symbols": {
+        "site::tests::format.test::renderplainterminal::escapes_control_bidi_and_unicode_tag_chars_while_preserving_japanese_and_emoji_zwj": {
+          "file": "site/tests/format.test.ts",
+          "body_hash": "c54def0f3b790bf16c420b773ac9be5b6fb1f6b063531c661f46d49297eef9f2"
+        },
+        "tests::unit::invisible_test::detects_bidi_trojan_source_controls_as_high_risk_in_en_and_ja": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "e69d4d7a16a5ea2d02838fe8930eda03d7cb24cc5113c3cbbf20a0322b293aef"
+        },
+        "tests::unit::invisible_test::escapecontrols_escapes_bidi_zero_width_tag_and_c0_c1_while_preserving_japanese_and_emoji_zwj": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "3a5cbe47e8f2f27097b6bc148af5209d28bb5a2cf31f9bd1d9dae6459d0dad1f"
+        },
+        "tests::unit::invisible_test::still_reports_invisible_characters_when_shell_parsing_fails": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "16e2799c92ae498ec0bc36fba82a38b5460e70695a77501998b9ad4876d59589"
+        }
+      }
+    },
+    "invariant.never_execute_input_script": {
+      "verifier_symbols": {
+        "tests::e2e::cli_test::the_input_script_is_not_executed": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "c1dd95230687815ce4443271349cca984d308cfd6f423d5ce652b41d93434b49"
+        }
+      }
+    },
+    "invariant.no_guessed_install_defaults": {
+      "verifier_symbols": {
+        "tests::unit::analyze_test::install_paths_link_an_unknown_default_and_a_flag_without_guessing": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "bd0f6a2064e1e86da062464c5c1a3caaad11af4b1c80b29db650642af1f83abc"
+        },
+        "tests::unit::analyze_test::installer_fixture_extracts_platforms_options_paths_and_risk": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "001cb89e3ab9e9551107e9b9ea42ec48f9189cba7b3eea60fdba1d3474b9253c"
+        }
+      }
+    },
+    "invariant.parse_error_exit_code_and_report": {
+      "verifier_symbols": {
+        "tests::e2e::cli_test::parse_errors_exit_2_and_still_print_a_report": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "7d7740dcd415ae60293f4550643dbcd70f27de46598c8c42ba4529bc2959d618"
+        },
+        "tests::unit::analyze_test::parse_errors_become_a_report_and_do_not_throw": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "6f97583f8f95aebd0607c6fac834f0f0abdb822bbbe639137280be5dbc8eacf7"
+        }
+      }
+    },
+    "invariant.plain_non_tty_and_privilege_highlight": {
+      "verifier_symbols": {
+        "tests::e2e::cli_test::default_output_is_a_plain_terminal_summary_when_stdout_is_not_a_tty": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "e6c6b47d698978d77ab3f116539e00a84c99f72ba1f36822a1d457a20331b056"
+        },
+        "tests::unit::render_test::japanese_locale_renders_localized_summary_flow_and_sudo_highlight": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "eebd98000177b2b9dbd6d1d457472922ffe1e2bd7a8ffdfc6ed789d2ce8dfcf0"
+        },
+        "tests::unit::render_test::sudo_and_privilege_steps_are_highlighted_only_when_color_is_enabled": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "d99482fcfd40c9fed5cc06df54919f59f102373c3ad44415f9939dabb8729977"
+        },
+        "tests::unit::render_test::terminal_summary_is_plain_without_color_and_colored_when_asked": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "1c954f207c5bb51647d96942e8c14712c20441fd758fc87eb92cfaa6e172c71d"
+        }
+      }
+    },
+    "invariant.web_handoff_safe_launcher_and_plain_output": {
+      "verifier_symbols": {
+        "tests::e2e::cli_test::web_no_browser_outputs_a_clean_fragment_url_and_validates_flag_combinations": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "3864c1d77d2368159780611fcd245cce8cace9c993048dcce25849cfb286f056"
+        },
+        "tests::unit::web_test::normalizewebbaseurl_validates_scheme_and_rejects_unsafe_urls": {
+          "file": "tests/unit/web_test.ts",
+          "body_hash": "620377485bb32b04175062dec6f3ba5a1a30f5b175a5b9d892120c853d916cd4"
+        },
+        "tests::unit::web_test::osc_52_encodes_clipboard_sequence_and_enforces_size_limit": {
+          "file": "tests/unit/web_test.ts",
+          "body_hash": "30694f9fc08f4511e93eb36f5f8e194420b5647c76a071d2f6bbc7a45060969b"
+        },
+        "tests::unit::web_test::osc_8_hyperlink_escapes_malicious_filenames_in_labels": {
+          "file": "tests/unit/web_test.ts",
+          "body_hash": "7039c4de5d3f466375feb82cb16eea75a10a88f484957012dd8b823c39e4c7e0"
+        }
+      }
+    },
+    "interface.analysis_report_v1": {
+      "signatures": {
+        "src::analyze::types::AnalysisReport": {
+          "file": "src/analyze/types.ts",
+          "signature_hash": "773c49685e99318b4664f4014b9af94a810884192da0157fe581dd7e38b858b8"
+        },
+        "src::analyze::types::REPORT_VERSION": {
+          "file": "src/analyze/types.ts",
+          "signature_hash": "8c95bec4ea693ac3e970a6f31ede68e7925b649db3df01edc6e0498a90a69174"
+        }
+      }
+    },
+    "operation.analyzer::analyze": {
+      "signatures": {
+        "src::analyze::analyze::analyze": {
+          "file": "src/analyze/analyze.ts",
+          "signature_hash": "1427f7e1169e7a7e571b77839b58ac87c9d580ff57c9b8e8181ea0aa69ee0cfe"
+        }
+      },
+      "verifier_symbols": {
+        "tests::unit::analyze_test::installer_fixture_extracts_platforms_options_paths_and_risk": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "001cb89e3ab9e9551107e9b9ea42ec48f9189cba7b3eea60fdba1d3474b9253c"
+        },
+        "tests::unit::analyze_test::parse_errors_become_a_report_and_do_not_throw": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "6f97583f8f95aebd0607c6fac834f0f0abdb822bbbe639137280be5dbc8eacf7"
+        },
+        "tests::unit::analyze_test::posix_variant_parses_a_portable_script": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "db8ca9dea7e282565b20286ff76c0d38f72d0cbee37ff476155db781ce540a98"
+        }
+      }
+    },
+    "operation.analyzer::controls_for_destination": {
+      "signatures": {
+        "src::analyze::install_controls::controlsForDestination": {
+          "file": "src/analyze/install_controls.ts",
+          "signature_hash": "b1e9f78080804db3fb9c640a1931a0e8a93211282ae8837ffc2bae8f2647c9da"
+        }
+      },
+      "verifier_symbols": {
+        "tests::unit::analyze_test::install_paths_link_an_unknown_default_and_a_flag_without_guessing": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "bd0f6a2064e1e86da062464c5c1a3caaad11af4b1c80b29db650642af1f83abc"
+        },
+        "tests::unit::analyze_test::installer_fixture_extracts_platforms_options_paths_and_risk": {
+          "file": "tests/unit/analyze_test.ts",
+          "body_hash": "001cb89e3ab9e9551107e9b9ea42ec48f9189cba7b3eea60fdba1d3474b9253c"
+        }
+      }
+    },
+    "operation.analyzer::detect_inline_interpreter": {
+      "signatures": {
+        "src::analyze::inline_interpreter::detectInlineInterpreter": {
+          "file": "src/analyze/inline_interpreter.ts",
+          "signature_hash": "5f9886e315543408c3a06c371d952ce065b1704be399f585942527c1da292847"
+        }
+      },
+      "verifier_symbols": {
+        "tests::unit::inline_interpreter_test::covers_node_deno_perl_php_lua_pwsh_and_osascript_inline_invocations": {
+          "file": "tests/unit/inline_interpreter_test.ts",
+          "body_hash": "e5870b2ef73af85a1c1ea947d649f24a46d49f93f5dc7bc5d7b5252b0fb747d5"
+        },
+        "tests::unit::inline_interpreter_test::detects_inline_foreign_interpreters_with_medium_baseline_and_high_escalation_on_hints": {
+          "file": "tests/unit/inline_interpreter_test.ts",
+          "body_hash": "0b9b97bbb70a6f9dc6cf537a42a8789000020f962314d6650555328294ac7da8"
+        },
+        "tests::unit::inline_interpreter_test::does_not_false_positive_on_awk_version_queries_or_script_file_executions": {
+          "file": "tests/unit/inline_interpreter_test.ts",
+          "body_hash": "72aa1073563742c2b0f8dc51c684f873c6902957de22434d879c93e12d0a77ac"
+        }
+      }
+    },
+    "operation.analyzer::scan_invisible_characters": {
+      "signatures": {
+        "src::analyze::invisible::scanInvisibleCharacters": {
+          "file": "src/analyze/invisible.ts",
+          "signature_hash": "ab38c8b37356672cee057a8d73ec1a9bba7e2e68a2e015d02e4a00c7b9d1463a"
+        }
+      },
+      "verifier_symbols": {
+        "tests::unit::invisible_test::detects_bidi_trojan_source_controls_as_high_risk_in_en_and_ja": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "e69d4d7a16a5ea2d02838fe8930eda03d7cb24cc5113c3cbbf20a0322b293aef"
+        },
+        "tests::unit::invisible_test::detects_unicode_tag_payloads_as_high_and_aggregates_per_line": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "51d63dcd746acf715bc09729938688db5ce4bc6d88a14372c43f5b41e79fa4fc"
+        },
+        "tests::unit::invisible_test::does_not_false_positive_on_japanese_emoji_zwj_crlf_leading_bom_or_ansi_text_literals": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "87cf6f263ce80a7efa8a3958bf934972f7977321b2af33c03414893b8897be3d"
+        },
+        "tests::unit::invisible_test::still_reports_invisible_characters_when_shell_parsing_fails": {
+          "file": "tests/unit/invisible_test.ts",
+          "body_hash": "16e2799c92ae498ec0bc36fba82a38b5460e70695a77501998b9ad4876d59589"
+        }
+      }
+    },
+    "operation.cli::build_web_handoff_url": {
+      "signatures": {
+        "src::web::buildWebHandoffUrl": {
+          "file": "src/web.ts",
+          "signature_hash": "738860ca18c336812ee9487ecb5dfff45ffc1786516d5adc249feae4f971307d"
+        }
+      },
+      "verifier_symbols": {
+        "site::tests::format.test::parsescriptfragment::round_trips_urls_produced_by_cli_buildwebhandoffurl": {
+          "file": "site/tests/format.test.ts",
+          "body_hash": "164711199518dc6c2819d4d03101c0d58b107971d169de8efcc7c94e5db824f8"
+        },
+        "tests::unit::web_test::buildwebhandoffurl_builds_en_and_ja_fragment_urls_with_basename_only": {
+          "file": "tests/unit/web_test.ts",
+          "body_hash": "5d9e693607d6f72f5da324677b44f69dc8d4c092cb162e540c9248269f9cff8b"
+        },
+        "tests::unit::web_test::buildwebhandoffurl_rejects_scripts_exceeding_size_limits": {
+          "file": "tests/unit/web_test.ts",
+          "body_hash": "71a799d8e0337829231548fb85f403e7ae644b300f09efd1775a04470b0f08e9"
+        }
+      }
+    },
+    "operation.cli::main": {
+      "signatures": {
+        "src::cli::main": {
+          "file": "src/cli.ts",
+          "signature_hash": "0abb54dd16cd170c4fc8570749025a6332279703b12393b9852d267a96958099"
+        }
+      },
+      "verifier_symbols": {
+        "tests::e2e::cli_test::default_output_is_a_plain_terminal_summary_when_stdout_is_not_a_tty": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "e6c6b47d698978d77ab3f116539e00a84c99f72ba1f36822a1d457a20331b056"
+        },
+        "tests::e2e::cli_test::file_argument_json_reports_installer_facts": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "6fcd4b691bb2ab6ebe59888eeaa93d2ba183e4e0270cfd9fef2d273b1b27723a"
+        },
+        "tests::e2e::cli_test::locale_follows_lang_lc_all_and_lang_overrides_env": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "c3f768d75dfefe2445c297f89bc86d5611295f18a263ae2bc4d68ecd6ce38477"
+        },
+        "tests::e2e::cli_test::parse_errors_exit_2_and_still_print_a_report": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "7d7740dcd415ae60293f4550643dbcd70f27de46598c8c42ba4529bc2959d618"
+        },
+        "tests::e2e::cli_test::stdin_pipe_matches_the_file_report": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "363896475bd681def9dfd8746f3cc61ba67b33ef46e2b3a810a6cd1587242608"
+        },
+        "tests::e2e::cli_test::web_no_browser_outputs_a_clean_fragment_url_and_validates_flag_combinations": {
+          "file": "tests/e2e/cli_test.ts",
+          "body_hash": "3864c1d77d2368159780611fcd245cce8cace9c993048dcce25849cfb286f056"
+        }
+      }
+    },
+    "operation.portal::init_portal_client": {
+      "signatures": {
+        "site::src::scripts::workbench::initPortalClient": {
+          "file": "site/src/scripts/workbench.ts",
+          "signature_hash": "9f91e671737dab138bd0d348081a63ac5f5b1c5bf2f8c8d192d48e21fc456c03"
+        }
+      }
+    },
+    "operation.portal::parse_script_fragment": {
+      "signatures": {
+        "site::src::lib::fragment::parseScriptFragment": {
+          "file": "site/src/lib/fragment.ts",
+          "signature_hash": "4cb417de83d2f32ecac6cc7cf78c184dc63b4bda2e1a212bd22cd34aa7d598a5"
+        }
+      },
+      "verifier_symbols": {
+        "site::tests::format.test::parsescriptfragment::decodes_deflate_raw_fragment_and_sanitizes_filename_by_code_points": {
+          "file": "site/tests/format.test.ts",
+          "body_hash": "c4d7f61bb5aa0c33c734090c06423af6a01545cf62e4c2b5c9ea8dd6bd234b61"
+        },
+        "site::tests::format.test::parsescriptfragment::round_trips_urls_produced_by_cli_buildwebhandoffurl": {
+          "file": "site/tests/format.test.ts",
+          "body_hash": "164711199518dc6c2819d4d03101c0d58b107971d169de8efcc7c94e5db824f8"
+        }
+      }
+    },
+    "operation.render::render_json": {
+      "signatures": {
+        "src::render::json::renderJson": {
+          "file": "src/render/json.ts",
+          "signature_hash": "036fd60649942750706dda68eebf07c816e1a4c601a1ef3a2d81e66053393663"
+        }
+      },
+      "verifier_symbols": {
+        "tests::unit::render_test::json_renderer_is_the_report": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "f0c1f399c5177e47fae117c5bb90b2d9a87219f49dbd00237aed628b084314e8"
+        }
+      }
+    },
+    "operation.render::render_terminal": {
+      "signatures": {
+        "src::render::terminal::renderTerminal": {
+          "file": "src/render/terminal.ts",
+          "signature_hash": "6a54267301e7433338fb5d25e723fc1760249dc609cf7ee51f5781d5e778a4e0"
+        }
+      },
+      "verifier_symbols": {
+        "tests::unit::render_test::japanese_locale_renders_localized_summary_flow_and_sudo_highlight": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "eebd98000177b2b9dbd6d1d457472922ffe1e2bd7a8ffdfc6ed789d2ce8dfcf0"
+        },
+        "tests::unit::render_test::sudo_and_privilege_steps_are_highlighted_only_when_color_is_enabled": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "d99482fcfd40c9fed5cc06df54919f59f102373c3ad44415f9939dabb8729977"
+        },
+        "tests::unit::render_test::terminal_summary_is_plain_without_color_and_colored_when_asked": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "1c954f207c5bb51647d96942e8c14712c20441fd758fc87eb92cfaa6e172c71d"
+        },
+        "tests::unit::render_test::verbose_terminal_output_keeps_the_detailed_flow_and_per_category_details": {
+          "file": "tests/unit/render_test.ts",
+          "body_hash": "7571cabfb94359061b072f8c37e1e616fc7d39bde953d0c05cd2545ae5d101cd"
+        }
+      }
+    }
+  }
+}
