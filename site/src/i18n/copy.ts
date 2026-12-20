@@ -1,5 +1,7 @@
 import type { Locale } from "@shxray/analyze";
 
+export const SITE_LOCALES: readonly Locale[] = ["en", "ja"];
+
 export interface PortalCopy {
   meta: {
     title: string;
@@ -12,6 +14,8 @@ export interface PortalCopy {
     reference: string;
     switchAltLabel: string;
     switchAltHref: string;
+    langSuggestLabel: string;
+    langSuggestDismiss: string;
   };
   hero: {
     title: string;
@@ -141,6 +145,8 @@ export const COPY: Record<Locale, PortalCopy> = {
       reference: "Options",
       switchAltLabel: "日本語",
       switchAltHref: "/ja/",
+      langSuggestLabel: "Language suggestion",
+      langSuggestDismiss: "Dismiss language suggestion",
     },
     hero: {
       title: "Inspect shell installers before running.",
@@ -353,6 +359,8 @@ export const COPY: Record<Locale, PortalCopy> = {
       reference: "オプション",
       switchAltLabel: "English",
       switchAltHref: "/",
+      langSuggestLabel: "言語の提案",
+      langSuggestDismiss: "言語の提案を閉じる",
     },
     hero: {
       title: "curl | bash の中身、実行前にまるごと確認",

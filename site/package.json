@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test:unit": "node --import ./tests/loader.mjs --test tests/format.test.ts",
+    "test:unit": "node --import ./tests/loader.mjs --test tests/format.test.ts tests/lang-suggest.test.ts",
     "test:build": "node --test tests/build.test.ts",
     "test": "node --import ./tests/loader.mjs --test tests/*.test.ts"
   },

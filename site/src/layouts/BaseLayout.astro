@@ -10,6 +10,8 @@ import "@fontsource/ibm-plex-sans-jp/japanese-600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import type { PortalCopy } from "../i18n/copy";
+import { SITE_LOCALES } from "../i18n/copy";
+import type { AlternatePage } from "../lib/lang-suggest";
 
 interface Props {
   lang: "en" | "ja";
@@ -18,11 +20,16 @@ interface Props {
   canonicalPath: string;
   nav: PortalCopy["nav"];
   homeHref: string;
+  alternates?: AlternatePage[];
 }
 
-const { lang, title, description, canonicalPath, nav, homeHref } = Astro.props;
+const { lang, title, description, canonicalPath, nav, homeHref, alternates } = Astro.props;
 const canonicalUrl = new URL(canonicalPath, "https://shxray.tiryoh.com").toString();
 const altLang = lang === "ja" ? "en" : "ja";
+const resolvedAlternates: AlternatePage[] = alternates ?? [
+  { lang: altLang, href: nav.switchAltHref, label: nav.switchAltLabel },
+];
+const defaultAlternate = resolvedAlternates[0];
 ---
 <!doctype html>
 <html lang={lang}>
@@ -67,10 +74,46 @@ const altLang = lang === "ja" ? "en" : "ja";
           <li>
             <a href="https://github.com/Tiryoh/shxray" rel="noopener noreferrer">GitHub</a>
           </li>
-          <li>
-            <a class="nav-lang" href={nav.switchAltHref} hreflang={altLang}>
+          <li class="nav-lang-item">
+            <a
+              class="nav-lang"
+              href={nav.switchAltHref}
+              hreflang={altLang}
+              data-lang-switch={altLang}
+            >
               {nav.switchAltLabel}
             </a>
+            {defaultAlternate && (
+              <div
+                class="lang-suggest"
+                id="lang-suggest"
+                role="region"
+                aria-label={nav.langSuggestLabel}
+                data-current-lang={lang}
+                data-supported-langs={JSON.stringify(SITE_LOCALES)}
+                data-alternates={JSON.stringify(resolvedAlternates)}
+                hidden
+              >
+                <a
+                  class="lang-suggest__link"
+                  href={defaultAlternate.href}
+                  hreflang={defaultAlternate.lang}
+                  lang={defaultAlternate.lang}
+                  data-lang-suggest-link
+                >
+                  <span class="lang-suggest__label" data-lang-suggest-label>{defaultAlternate.label}</span>
+                  <span class="lang-suggest__arrow" aria-hidden="true">→</span>
+                </a>
+                <button
+                  type="button"
+                  class="lang-suggest__close"
+                  data-lang-suggest-close
+                  aria-label={nav.langSuggestDismiss}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+            )}
           </li>
         </ul>
       </nav>
@@ -78,5 +121,10 @@ const altLang = lang === "ja" ? "en" : "ja";
     <main id="main">
       <slot />
     </main>
+    <script>
+      import { initLanguageSuggestion } from "../scripts/lang-suggest";
+
+      initLanguageSuggestion();
+    </script>
   </body>
 </html>

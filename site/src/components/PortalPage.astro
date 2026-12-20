@@ -700,8 +700,12 @@ const safeBootstrapJson = stringifySafeJson(bootstrapPayload).replaceAll(
             </li>
           ))}
           <li>
-            <a href={locale === "ja" ? "/" : "/ja/"}>
-              {locale === "ja" ? "English" : "日本語"}
+            <a
+              href={t.nav.switchAltHref}
+              hreflang={locale === "ja" ? "en" : "ja"}
+              data-lang-switch={locale === "ja" ? "en" : "ja"}
+            >
+              {t.nav.switchAltLabel}
             </a>
           </li>
         </ul>
