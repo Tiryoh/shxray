@@ -136,4 +136,23 @@ describe("static build output (site/dist)", () => {
     assertNoExternalAssetLoads(readDistFile("index.html"), "dist/index.html");
     assertNoExternalAssetLoads(readDistFile("ja/index.html"), "dist/ja/index.html");
   });
+
+  it("prerenders hidden language suggestion markup while preserving canonical and hreflang links", () => {
+    const enHtml = readDistFile("index.html");
+    const jaHtml = readDistFile("ja/index.html");
+
+    assert.ok(enHtml.includes('<link rel="canonical" href="https://shxray.tiryoh.com/">'));
+    assert.ok(enHtml.includes('<link rel="alternate" hreflang="ja" href="https://shxray.tiryoh.com/ja/">'));
+    assert.ok(enHtml.includes('id="lang-suggest"'));
+    assert.ok(enHtml.includes('data-current-lang="en"'));
+    assert.match(enHtml, /id="lang-suggest"[^>]*\bhidden\b/);
+    assert.ok(enHtml.includes('data-lang-switch="ja"'));
+
+    assert.ok(jaHtml.includes('<link rel="canonical" href="https://shxray.tiryoh.com/ja/">'));
+    assert.ok(jaHtml.includes('<link rel="alternate" hreflang="en" href="https://shxray.tiryoh.com/">'));
+    assert.ok(jaHtml.includes('id="lang-suggest"'));
+    assert.ok(jaHtml.includes('data-current-lang="ja"'));
+    assert.match(jaHtml, /id="lang-suggest"[^>]*\bhidden\b/);
+    assert.ok(jaHtml.includes('data-lang-switch="en"'));
+  });
 });
